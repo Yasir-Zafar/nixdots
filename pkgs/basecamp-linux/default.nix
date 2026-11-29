@@ -9,13 +9,15 @@
   gobject-introspection,
   gtk3,
   libayatana-appindicator,
+  qt6,
   makeDesktopItem,
   copyDesktopItems,
 }: let
   python = python3.withPackages (ps:
     with ps; [
       tkinter
-      customtkinter
+      customtkinter # the classic interface (--classic)
+      pywebview # the web interface (4.0's default), on Qt WebEngine like the AppImage
       pillow
       psutil
       obsws-python
@@ -26,19 +28,20 @@
 in
   stdenvNoCC.mkDerivation {
     pname = "basecamp-linux";
-    version = "3.1.4";
+    version = "4.0.1";
 
     src = fetchFromGitHub {
       owner = "ramisotti13-eng";
       repo = "BaseCamp-Linux";
-      rev = "d5c654acace7205d862c1ef44a30d3170c6419e6";
-      hash = "sha256-t75AxUcRDAhEoMwIdRByNs8Q8vzYnC+VKRpqIUNK9KA=";
+      rev = "baf87f96ac09b1b049e287f5b31786ab80433eba";
+      hash = "sha256-6LLEStKSSJAViWC9fnOWjbFesQGBygw14QVDm1tf6Wk=";
     };
 
-    nativeBuildInputs = [makeWrapper copyDesktopItems wrapGAppsHook3 gobject-introspection];
-    # tray icon: pystray goes through gi (gtk3 + appindicator typelibs)
-    buildInputs = [gtk3 libayatana-appindicator];
+    nativeBuildInputs = [makeWrapper copyDesktopItems wrapGAppsHook3 gobject-introspection qt6.wrapQtAppsHook];
+    # tray icon: pystray goes through gi (gtk3 + appindicator typelibs); qt for the web window
+    buildInputs = [gtk3 libayatana-appindicator qt6.qtbase qt6.qtwayland];
     dontWrapGApps = true;
+    dontWrapQtApps = true;
 
     installPhase = ''
       runHook preInstall
@@ -48,9 +51,12 @@ in
       runHook postInstall
     '';
 
+    # pywebview would try GTK first (no WebKit here); qt is what the AppImage uses
     postFixup = ''
       makeWrapper ${python}/bin/python3 $out/bin/basecamp-linux \
         "''${gappsWrapperArgs[@]}" \
+        "''${qtWrapperArgs[@]}" \
+        --set-default PYWEBVIEW_GUI qt \
         --add-flags $out/share/basecamp-linux/gui.py
     '';
 

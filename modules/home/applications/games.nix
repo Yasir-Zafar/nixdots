@@ -1,13 +1,24 @@
 # launchers, emulators, games (system side: nixos/gaming)
-{pkgs, ...}: {
+{
+  pkgs,
+  inputs,
+  ...
+}: {
   home.packages = with pkgs; [
     # one library for every launcher (Sources)
     lutris
     heroic
 
-    # windows games outside steam, a prefix per game; no upstream 'unsupported' popup
-    (bottles.override {removeWarningPopup = true;})
+    # windows games outside steam, a prefix per game; no upstream 'unsupported' popup;
+    # cabextract so font dependencies (arial etc.) can unpack
+    (bottles.override {
+      removeWarningPopup = true;
+      extraPkgs = p: [p.cabextract];
+    })
     prismlauncher
+
+    # lan games with friends on radmin; `radmin-vpn-linux`
+    inputs.radmin-vpn-linux.packages.${pkgs.stdenv.hostPlatform.system}.default
 
     dolphin-emu
 

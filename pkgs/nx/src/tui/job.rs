@@ -265,11 +265,18 @@ impl Job {
         let exe = std::env::current_exe().unwrap_or_else(|_| "nx".into());
         // one pipe for stdout and stderr, so the order is kept
         let (mut reader, writer) = std::io::pipe().context("creating a pipe")?;
+        // the output pane's inner size (borders, tab bar, stats and key panels off), for
+        // the terminal nh gets (sh.rs pane_pty)
+        let (w, h) = ratatui::crossterm::terminal::size().unwrap_or((80, 24));
         let child = Command::new(exe)
             .args(args)
             .stdin(Stdio::null())
             // nx's own steps keep their colours in the pane (see ui.rs)
             .env("NX_COLOR", "1")
+            .env(
+                "NX_PANE",
+                format!("{}x{}", w.saturating_sub(2), h.saturating_sub(17)),
+            )
             .stdout(writer.try_clone()?)
             .stderr(writer)
             .spawn()

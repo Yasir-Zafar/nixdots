@@ -88,6 +88,13 @@
       inputs.flake-utils.follows = "mango/scenefx/flake-utils";
     };
 
+    # radmin vpn (windows-only) under wine, with a custom driver + TAP bridge; sudo for the TAP device
+    radmin-vpn-linux = {
+      url = "github:baptisterajaut/radmin-vpn-linux";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.utils.follows = "mango/scenefx/flake-utils";
+    };
+
     # VS Code extensions nixpkgs doesn't ship
     nix-vscode-extensions = {
       url = "github:nix-community/nix-vscode-extensions";

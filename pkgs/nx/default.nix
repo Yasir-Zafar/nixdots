@@ -17,6 +17,7 @@
   home-manager,
   fwupd,
   jq,
+  util-linux,
 }:
 rustPlatform.buildRustPackage {
   pname = "nx";
@@ -31,7 +32,7 @@ rustPlatform.buildRustPackage {
   nativeBuildInputs = [makeWrapper installShellFiles];
 
   postInstall = ''
-    wrapProgram $out/bin/nx --prefix PATH : ${lib.makeBinPath [nh nix nvd git statix deadnix alejandra coreutils procps home-manager fwupd]}
+    wrapProgram $out/bin/nx --prefix PATH : ${lib.makeBinPath [nh nix nvd git statix deadnix alejandra coreutils procps home-manager fwupd util-linux]}
     for f in ${./completions/nx.fish} ${./completions/_nx}; do
       substitute "$f" "$(basename "$f" | sed 's/^[a-z0-9]*-//')" --replace-fail @jq@ ${lib.getExe jq}
     done

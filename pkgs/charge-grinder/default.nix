@@ -19,13 +19,13 @@
 in
   stdenvNoCC.mkDerivation (_finalAttrs: {
     pname = "charge-grinder";
-    version = "3.6.1";
+    version = "3.6.2";
 
     src = fetchFromGitHub {
       owner = "Walpth";
       repo = "Charge-Grinder";
-      tag = "v3.6.1";
-      hash = "sha256-WDMdQg2+O9mkLhKgX+qAW1zyb9Gwdd4uSF3BbVjqehY=";
+      tag = "v3.6.2";
+      hash = "sha256-adi3nE7u987fYu+SrOf4NxEXWiP4CJ/UslhXhCczQgc=";
     };
 
     nativeBuildInputs = [makeWrapper qt6.wrapQtAppsHook];

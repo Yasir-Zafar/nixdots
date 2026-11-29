@@ -147,11 +147,50 @@ fn signal(pids: &[i32], sig: i32) {
     }
 }
 
+/// In the TUI's output pane nh writes to a pipe, and rom (nh's build monitor since 4.5)
+/// then prints every build line instead of its live tree. `script` gives nh a terminal the
+/// size of the pane (NX_PANE, set by tui/job.rs), whose screen model follows the redraws.
+/// That terminal is a new tty, so a sudo ticket cached on mine doesn't carry over; fine
+/// while wheel needs no password.
+fn pane_pty(c: &Command) -> Option<Command> {
+    let size = std::env::var("NX_PANE").ok()?;
+    let (cols, rows) = size.split_once('x')?;
+    let (cols, rows): (u16, u16) = (cols.parse().ok()?, rows.parse().ok()?);
+    if c.get_program() != "nh" {
+        return None;
+    }
+    let quote = |s: &std::ffi::OsStr| format!("'{}'", s.to_string_lossy().replace('\'', r"'\''"));
+    let line: Vec<String> = std::iter::once(c.get_program())
+        .chain(c.get_args())
+        .map(quote)
+        .collect();
+    let mut s = Command::new("script");
+    s.args(["-qefc"])
+        .arg(format!(
+            "stty cols {cols} rows {rows}; exec {}",
+            line.join(" ")
+        ))
+        .arg("/dev/null")
+        .env("SHELL", "/bin/sh");
+    for (k, v) in c.get_envs() {
+        match v {
+            Some(v) => s.env(k, v),
+            None => s.env_remove(k),
+        };
+    }
+    if let Some(dir) = c.get_current_dir() {
+        s.current_dir(dir);
+    }
+    Some(s)
+}
+
 /// `status()` for updates and builds: refuses to start below LOW_BATTERY and stops what is
 /// running (like Ctrl+C) when the battery gets there, unless activation has begun. Both are
 /// errors, so chains like `nx all` stop too.
 fn guarded_status(c: &mut Command) -> Result<ExitStatus> {
     let name = c.get_program().to_string_lossy().into_owned();
+    let mut in_pty = pane_pty(c);
+    let c = in_pty.as_mut().unwrap_or(c);
     if let Some(level) = low_battery() {
         bail!("battery at {level}%, not starting {name}");
     }

@@ -15,16 +15,19 @@
   noctalia = args: "spawn,noctalia msg ${args}";
   wpctl = args: "spawn,wpctl ${args}";
 
-  # Print = area to file + clipboard, Shift+Print = all outputs, Ctrl+Print = focused window
+  # Print = whole screen into gradia (crop/annotate there, Ctrl+C copies, Ctrl+S saves), Shift+Print = all outputs, Ctrl+Print = focused window
   shot = pkgs.writeShellApplication {
     name = "mango-screenshot";
-    runtimeInputs = with pkgs; [grim slurp wl-clipboard jq config.wayland.windowManager.mango.package];
+    runtimeInputs = with pkgs; [grim gradia wl-clipboard jq config.wayland.windowManager.mango.package];
     text = ''
       dir=~/Pictures/Screenshots
       mkdir -p "$dir"
       file="$dir/Screenshot $(date '+%Y-%m-%d %H-%M-%S').png"
-      case ''${1:-area} in
-        area) geom=$(slurp) || exit 0; grim -g "$geom" "$file" ;;
+      case ''${1:-pick} in
+        pick)
+          grim - | gradia
+          exit 0
+          ;;
         window) grim -g "$(mmsg get focusing-client | jq -r '"\(.x),\(.y) \(.width)x\(.height)"')" "$file" ;;
         screen) grim "$file" ;;
       esac
@@ -198,7 +201,7 @@
         (b "switcher with previews (this tag)" "SUPER,g,switcher,next")
         (b "switcher, backwards" "SUPER+SHIFT,g,switcher,prev")
         (b "overview of all tags" "SUPER,Tab,toggleoverview")
-        (b "overview of the tags in view" "SUPER+SHIFT,Tab,toggleoverview,1")
+        (b "workspace overview: tags with windows, drag windows between them" "SUPER+SHIFT,Tab,toggleworkspaceoverview,occupied")
         (n "close window" "SUPER,q,killclient")
       ];
     }
@@ -275,7 +278,7 @@
       title = "Screenshots";
       binds = [
         (b "area, annotate in satty" ''SUPER+SHIFT,s,spawn_shell,grim -g "$(slurp)" - | satty --filename - --output-filename ~/Pictures/Screenshots/satty-$(date +%F_%H-%M-%S).png'')
-        (b "area to file + clipboard (Print = Fn+K)" "NONE,Print,spawn,${shot}/bin/mango-screenshot area")
+        (b "screen into gradia: keep whole or crop (Print = Fn+K)" "NONE,Print,spawn,${shot}/bin/mango-screenshot pick")
         (b "every screen" "SHIFT,Print,spawn,${shot}/bin/mango-screenshot screen")
         (b "focused window" "CTRL,Print,spawn,${shot}/bin/mango-screenshot window")
       ];
@@ -326,7 +329,6 @@
         (note "3 fingers" "focus in that direction")
         (note "4 fingers left / right" "next / previous tag")
         (note "4 fingers up / down" "open / close the overview")
-        (note "top-left corner" "overview")
       ];
     }
   ];
@@ -397,6 +399,7 @@
     "^com.saivert.pwvucontrol$"
     "wdisplays$" # network.cycles.wdisplays
     "^com.gabm.satty$"
+    "^be.alexandervanhee.gradia$"
     "^com.belmoussaoui.Decoder$" # QR codes
     "^io.gitlab.adhami3310.Impression$" # USB image writer
     "^org.gnome.Snapshot$" # camera
@@ -583,9 +586,7 @@ in {
       cursor_hide_on_keypress = 1;
       border_resize_size = 8; # grab strip for dragging the edge between two windows: no border to aim at
       enable_floating_snap = 1;
-      # top-left corner: overview (like niri's hot corner)
-      enable_hotarea = 1;
-      hotarea_corner = 0;
+      # default: no hot corner (Mod+Tab is enough)
 
       # --- Tags and monitors ---
       view_current_to_back = 1; # Mod+N on the tag you're on goes back (niri back-and-forth)
@@ -609,7 +610,6 @@ in {
       circle_layout = "tile,dwindle,grid,monocle,deck,scroller";
       monocle_no_border = 1; # one window in view: no border needed
       dwindle_smart_split = 1; # new window goes to the side of the focused one the cursor is on
-      dwindle_smart_resize = 1;
       dwindle_preserve_split = 1;
       scroller_structs = 0;
       scroller_default_proportion = 0.5;
@@ -623,7 +623,8 @@ in {
       # --- Window rules ---
       window_rule =
         map (id: "scroller_proportion:1.0,app_id:${id}") big
-        ++ map (id: "idle_inhibit_when_focus:1,app_id:${id}") games
+        # games: screen stays on, and popups (steam, discord) can't take focus while the game is visible
+        ++ map (id: "idle_inhibit_when_focus:1,stay_focused:1,app_id:${id}") games
         ++ map (id: "is_floating:1,app_id:${id}") float
         ++ map (t: "is_floating:1,title:${t}") floatTitle
         ++ [
@@ -643,8 +644,9 @@ in {
           "is_floating:1,width:0.5,height:0.7,title:^mango-keys$"
           # noctalia's settings window
           "is_floating:1,width:1080,height:920,app_id:^dev.noctalia.Noctalia$"
-          # picture-in-picture: small, bottom-right, on every tag, no focus steal
-          "is_floating:1,is_global:1,is_open_silent:1,width:480,height:270,offset_x:95,offset_y:90,title:^Picture[ -]in[ -][Pp]icture$"
+          # picture-in-picture: small, bottom-right, on every tag, no focus steal,
+          # overlay layer = above everything, fullscreen windows included
+          "is_floating:1,is_global:1,is_overlay:1,is_open_silent:1,width:480,height:270,offset_x:95,offset_y:90,title:^Picture[ -]in[ -][Pp]icture$"
           # steam toasts: bottom-right, never stealing focus from the game
           "is_floating:1,is_open_silent:1,offset_x:100,offset_y:100,app_id:^steam$,title:^notificationtoasts_[0-9]+_desktop$"
           # the mirror on the external screen (display-mode): focus stays on the laptop
