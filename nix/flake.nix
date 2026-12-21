@@ -36,8 +36,6 @@
 
     # flatpaks as config (Sober); see modules/nixos/desktop/flatpak.nix
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=latest";
-
-    millennium.url = "github:SteamClientHomebrew/Millennium?dir=packages/nix";
   };
 
   nixConfig = {

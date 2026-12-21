@@ -20,6 +20,9 @@
     yellow = "#fabd2f";
     orange = "#fe8019";
     blue = "#83a598";
+    green = "#b8bb26";
+    aqua = "#8ec07c";
+    purple = "#d3869b";
   };
 
   # use `my.assets + "/file"` so only that file goes to the store

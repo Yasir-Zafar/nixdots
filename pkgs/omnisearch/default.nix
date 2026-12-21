@@ -29,13 +29,13 @@
 in
   stdenv.mkDerivation (finalAttrs: {
     pname = "omnisearch";
-    version = "0-unstable-2026-11-09";
+    version = "0-unstable-2026-12-10";
 
     src = fetchFromCodeberg {
       owner = "gabrielf";
       repo = "omnisearch";
-      rev = "e72fadc791163ac7fd0eabb2aceec50942482ddd";
-      hash = "sha256-B5SPqLMmdJA+kc+Et1D/0eIxxsNv/gahJVNCAUmifl0=";
+      rev = "2d3714144ebe7434ac9e86e2c539683128a8e375";
+      hash = "sha256-A/fN6lV76Tfng/zPwyK2U0oebScO8xF6OfmlO+u/8Mc=";
     };
 
     buildInputs = [beaker curl libxml2 openssl];

@@ -5,19 +5,16 @@
 
     # Client
 
-    discord = {
+    discord.electron = {
       enable = true; # Set false to use only Vesktop/Legcord/etc.
       branches = ["stable"]; # "stable" | "ptb" | "canary" | "development"
       installPackage = true;
 
       commandLineArgs = ["--enable-blink-features=MiddleClickAutoscroll"];
 
-      vencord = {
-        enable = true; # Vencord injection (default client mod)
-        # package = pkgs.callPackage ./vencord.nix {};   # override package
-      };
-
-      # equicord.enable = false;      # Alternative to Vencord (more plugins)
+      # "vencord" | "equicord" (more plugins) | "moonlight" | null
+      clientMod = "vencord";
+      # vencord.package (top level, not here) overrides the package
 
       openASAR.enable = true; # OpenASAR runtime replacement (perf boost)
       krisp.enable = false; # Krisp noise cancellation
@@ -736,8 +733,7 @@
         # Messaging / Chat
 
         clearUrls.enable = true; # Strip tracking params from links
-        # these two plugins have no default in nixcord, so off is written out
-        copyStickerLinks.enable = false; # Copy sticker URLs
+        # this plugin has no default in nixcord, so off is written out
         fullUserInChatbox.enable = false; # Show full username in chatbox
         greetStickerPicker.enable = true; # Improved greet sticker UI
         implicitRelationships.enable = true; # Show implicit friend relationships

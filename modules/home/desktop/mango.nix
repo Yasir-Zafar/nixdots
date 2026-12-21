@@ -15,19 +15,16 @@
   noctalia = args: "spawn,noctalia msg ${args}";
   wpctl = args: "spawn,wpctl ${args}";
 
-  # Print = whole screen into gradia (crop/annotate there, Ctrl+C copies, Ctrl+S saves), Shift+Print = all outputs, Ctrl+Print = focused window
+  # Print = select an area (Esc cancels), Shift+Print = all outputs, Ctrl+Print = focused window; each is saved and copied
   shot = pkgs.writeShellApplication {
     name = "mango-screenshot";
-    runtimeInputs = with pkgs; [grim gradia wl-clipboard jq config.wayland.windowManager.mango.package];
+    runtimeInputs = with pkgs; [grim slurp wl-clipboard jq config.wayland.windowManager.mango.package];
     text = ''
       dir=~/Pictures/Screenshots
       mkdir -p "$dir"
       file="$dir/Screenshot $(date '+%Y-%m-%d %H-%M-%S').png"
-      case ''${1:-pick} in
-        pick)
-          grim - | gradia
-          exit 0
-          ;;
+      case ''${1:-area} in
+        area) grim -g "$(slurp)" "$file" || exit 0 ;;
         window) grim -g "$(mmsg get focusing-client | jq -r '"\(.x),\(.y) \(.width)x\(.height)"')" "$file" ;;
         screen) grim "$file" ;;
       esac
@@ -278,7 +275,7 @@
       title = "Screenshots";
       binds = [
         (b "area, annotate in satty" ''SUPER+SHIFT,s,spawn_shell,grim -g "$(slurp)" - | satty --filename - --output-filename ~/Pictures/Screenshots/satty-$(date +%F_%H-%M-%S).png'')
-        (b "screen into gradia: keep whole or crop (Print = Fn+K)" "NONE,Print,spawn,${shot}/bin/mango-screenshot pick")
+        (b "area, copied (Print = Fn+K)" "NONE,Print,spawn,${shot}/bin/mango-screenshot area")
         (b "every screen" "SHIFT,Print,spawn,${shot}/bin/mango-screenshot screen")
         (b "focused window" "CTRL,Print,spawn,${shot}/bin/mango-screenshot window")
       ];
@@ -399,7 +396,6 @@
     "^com.saivert.pwvucontrol$"
     "wdisplays$" # network.cycles.wdisplays
     "^com.gabm.satty$"
-    "^be.alexandervanhee.gradia$"
     "^com.belmoussaoui.Decoder$" # QR codes
     "^io.gitlab.adhami3310.Impression$" # USB image writer
     "^org.gnome.Snapshot$" # camera

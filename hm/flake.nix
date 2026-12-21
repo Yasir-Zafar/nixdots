@@ -38,7 +38,7 @@
     };
 
     nixcord = {
-      url = "github:FlameFlag/nixcord";
+      url = "github:4evy/nixcord";
       inputs.nixpkgs.follows = "nixpkgs";
       # unused by its outputs, but would pull a second home-manager
       inputs.home-manager.follows = "home-manager";

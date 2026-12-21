@@ -6,6 +6,8 @@
   python3,
   makeWrapper,
   qt6,
+  makeDesktopItem,
+  copyDesktopItems,
 }: let
   python = python3.withPackages (ps:
     with ps; [
@@ -28,15 +30,31 @@ in
       hash = "sha256-adi3nE7u987fYu+SrOf4NxEXWiP4CJ/UslhXhCczQgc=";
     };
 
-    nativeBuildInputs = [makeWrapper qt6.wrapQtAppsHook];
+    nativeBuildInputs = [makeWrapper qt6.wrapQtAppsHook copyDesktopItems];
     buildInputs = [qt6.qtbase];
 
     dontWrapQtApps = true;
 
     installPhase = ''
+      runHook preInstall
       mkdir -p $out/share/charge-grinder
       cp -r App.py Bot.py stats.py version source source_app ImageAssets $out/share/charge-grinder/
+      # the .ico is a 256px png inside
+      install -Dm644 ImageAssets/app_icon.ico $out/share/icons/hicolor/256x256/apps/charge-grinder.png
+      runHook postInstall
     '';
+
+    # so it shows in rofi/noctalia's launcher
+    desktopItems = [
+      (makeDesktopItem {
+        name = "charge-grinder";
+        desktopName = "Charge Grinder";
+        comment = "Limbus Company bot (bspwm/X11 only)";
+        exec = "charge-grinder";
+        icon = "charge-grinder";
+        categories = ["Game"];
+      })
+    ];
 
     # after the qt hook fills qtWrapperArgs; env vars as upstream's AppRun, logs into the data dir, x11 backend always
     postFixup = ''

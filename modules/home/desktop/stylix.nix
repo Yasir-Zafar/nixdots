@@ -3,6 +3,8 @@
     enable = true;
     # adopt gradually: only the targets listed below are themed
     autoEnable = false;
+    # I track HM master, which moves to the next release before stylix master does
+    enableReleaseChecks = false;
     polarity = "dark";
     base16Scheme = "${pkgs.base16-schemes}/share/themes/gruvbox-dark-medium.yaml";
 
@@ -39,7 +41,8 @@
       # zellij: off, its built-in gruvbox-dark theme looks better (terminal/workflow.nix)
       zellij.enable = false;
       yazi.enable = true;
-      rofi.enable = true; # bspwm session (desktop/bspwm.nix)
+      # rofi: off, bspwm.nix has its own noctalia-like theme
+      rofi.enable = false;
     };
   };
 

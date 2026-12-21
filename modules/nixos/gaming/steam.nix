@@ -1,17 +1,12 @@
-{
-  pkgs,
-  inputs,
-  ...
-}: {
-  nixpkgs.overlays = [inputs.millennium.overlays.default];
+{pkgs, ...}: {
   programs = {
     steam = {
       enable = true;
 
-      # Millennium theming; if a Steam update breaks it, comment these out
-      # package = pkgs.millennium-steam.override {
-      #   extraArgs = "-system-composer";
-      # };
+      # Millennium theming, straight from nixpkgs; if a Steam update breaks it, comment this out
+      package = pkgs.steamWithMillennium.override {
+        extraArgs = "-system-composer";
+      };
 
       remotePlay.openFirewall = true;
       dedicatedServer.openFirewall = true;

@@ -10,6 +10,15 @@
   c = my.colors; # gruvbox dark medium (lib/default.nix)
 
   rofi = "${config.programs.rofi.finalPackage}/bin/rofi";
+  # noctalia's app_grid: 6 x 3 big icons, name under each
+  drun = "${pkgs.writeShellScript "bspwm-drun" ''
+    exec ${rofi} -show drun -theme-str '
+      window { width: 820px; }
+      listview { columns: 6; lines: 3; }
+      element { orientation: vertical; padding: 14px 6px; }
+      element-icon { size: 56px; horizontal-align: 0.5; }
+      element-text { horizontal-align: 0.5; }'
+  ''}";
   dunstctl = "${pkgs.dunst}/bin/dunstctl";
 
   # as noctalia's idle: lock at 10 min, screen off at 11
@@ -171,7 +180,7 @@ in {
       "super + x" = "way-clicker --nogui --toggle";
 
       # noctalia equivalents
-      "super + {space,p}" = "${rofi} -show drun";
+      "super + {space,p}" = drun;
       "super + semicolon" = "${rofi} -show emoji";
       "alt + Tab" = "${rofi} -show window";
       "super + v" = "CM_LAUNCHER=rofi ${pkgs.clipmenu}/bin/clipmenu";
@@ -233,14 +242,77 @@ in {
     };
   };
 
-  # rofi 2 also runs on Wayland, so it's fine on PATH; themed by stylix (stylix.nix)
+  # rofi 2 also runs on Wayland, so it's fine on PATH. Themed like noctalia's launcher panel,
+  # with mango's orange border; a list here, the app grid only for drun (sxhkd binds)
   programs.rofi = {
     enable = true;
     plugins = [pkgs.rofi-emoji];
     settings = {
+      font = "Inter Medium 11";
       modi = "drun,window,emoji";
       show-icons = true;
+      icon-theme = "Gruvbox-Plus-Dark";
       drun-display-format = "{name}";
+      display-drun = "apps";
+      display-window = "windows";
+    };
+    theme = let
+      inherit (config.lib.formats.rasi) mkLiteral;
+      l = mkLiteral;
+    in {
+      "*" = {
+        background-color = l "transparent";
+        text-color = l c.fg;
+      };
+      window = {
+        width = l "560px";
+        background-color = l c.bg;
+        border = l "2px";
+        border-color = l c.orange;
+        border-radius = l "10px";
+        padding = l "16px";
+      };
+      mainbox = {
+        spacing = l "12px";
+        children = map l ["inputbar" "listview"];
+      };
+      inputbar = {
+        background-color = l c.bg1;
+        border-radius = l "10px";
+        padding = l "10px 14px";
+        spacing = l "10px";
+        children = map l ["prompt" "entry"];
+      };
+      prompt.text-color = l c.aqua;
+      entry = {
+        placeholder = "Search";
+        placeholder-color = l c.gray;
+        cursor = l "text";
+      };
+      listview = {
+        lines = 8;
+        spacing = l "4px";
+        fixed-height = false;
+        scrollbar = false;
+      };
+      element = {
+        padding = l "8px 10px";
+        spacing = l "10px";
+        border-radius = l "10px";
+      };
+      "element selected" = {
+        background-color = l c.bg1;
+      };
+      element-icon = {
+        size = l "24px";
+        vertical-align = l "0.5";
+      };
+      element-text = {
+        text-color = l "inherit";
+        vertical-align = l "0.5";
+      };
+      "element-text selected".text-color = l c.yellow;
+      "element-text urgent".text-color = l c.red;
     };
   };
 
@@ -283,93 +355,150 @@ in {
       timeout = 0
     '';
 
-    # one bar per monitor (MONITOR from bspwmrc), noctalia's widgets laid out on a top bar
-    "polybar/config.ini".text = ''
+    # one bar per monitor (MONITOR from bspwmrc). Noctalia's look on a top bar: bg1 capsules
+    # 5px in from the edges, 10px apart, rounded with nerd font half circles, its icon colours
+    "polybar/config.ini".text = let
+      cap = "%{T3}%{F${c.bg1}}";
+      open = "%{O5}${cap}%{F- T-}%{B${c.bg1}}%{O4}";
+      close = "%{O4}%{B-}${cap}%{F- T-}%{O5}";
+      icon = color: glyph: "%{F${color}}${glyph}%{F-}%{O7}";
+    in ''
       [bar/main]
       monitor = ''${env:MONITOR:}
-      height = 26
+      # 30 + 5px border each side = noctalia's 40
+      height = 30
+      border-size = 5
+      border-color = ${c.bg}
       background = ${c.bg}
       foreground = ${c.fg}
-      font-0 = JetBrainsMono Nerd Font:size=11;3
-      padding-right = 1
-      module-margin = 1
-      modules-left = launcher date cpu memory title
-      modules-center = desktops
-      modules-right = tray network pulseaudio backlight battery
+      font-0 = Inter:style=Medium:size=10;3
+      # icons: the proportional symbols font; the mono JetBrainsMono NF clips them to one cell
+      font-1 = Symbols Nerd Font:size=12;3
+      font-2 = JetBrainsMono Nerd Font:size=17;5
+      font-3 = Inter:style=Bold:size=10;3
+      modules-left = launcher desktops title
+      modules-center = date
+      modules-right = cpu memory temperature tray network pulseaudio backlight battery session
       wm-restack = bspwm
       enable-ipc = true
 
       [module/launcher]
       type = custom/text
-      format = " "
-      format-foreground = ${c.orange}
-      click-left = ${rofi} -show drun
+      format = "${open}%{F${c.aqua}}%{F-}${close}"
+      click-left = ${drun}
 
-      [module/date]
-      type = internal/date
-      date = %H:%M %a, %b %d
-
-      [module/cpu]
-      type = internal/cpu
-      label = "󰻠 %percentage%%"
-
-      [module/memory]
-      type = internal/memory
-      label = "󰍛 %percentage_used%%"
-
-      [module/title]
-      type = internal/xwindow
-      label = %title:0:40:…%
-      label-foreground = ${c.gray}
-
+      ; Noctalia's "minimal" workspaces: empty desktops hidden
       [module/desktops]
       type = internal/bspwm
       pin-workspaces = true
-      label-focused = %name%
-      label-focused-foreground = ${c.bg}
-      label-focused-background = ${c.yellow}
+      format = "${open}<label-state>${close}"
+      label-focused = %{T4}%name%%{T-}
+      label-focused-foreground = ${c.yellow}
       label-focused-padding = 1
       label-occupied = %name%
       label-occupied-padding = 1
-      label-empty = %name%
-      label-empty-foreground = ${c.bg2}
-      label-empty-padding = 1
       label-urgent = %name%
       label-urgent-foreground = ${c.red}
       label-urgent-padding = 1
+      label-empty =
+
+      [module/title]
+      type = internal/xwindow
+      format = "%{O5}<label>"
+      label = %title:0:40:…%
+      label-foreground = ${c.gray}
+
+      [module/date]
+      type = internal/date
+      date = %H:%M  %a %d %b
+
+      ; cpu, ram, temp: one capsule, like noctalia's group g3
+      [module/cpu]
+      type = internal/cpu
+      format = "${open}<label>"
+      label = "${icon c.orange "󰻠"}%percentage%%"
+
+      [module/memory]
+      type = internal/memory
+      format = "%{O12}<label>"
+      format-background = ${c.bg1}
+      label = "${icon c.blue "󰍛"}%percentage_used%%"
+
+      [module/temperature]
+      type = internal/temperature
+      zone-type = x86_pkg_temp
+      warn-temperature = 85
+      format = "%{O12}<label>${close}"
+      format-warn = "%{O12}<label-warn>${close}"
+      format-background = ${c.bg1}
+      format-warn-background = ${c.bg1}
+      label = "${icon c.yellow ""}%temperature-c%"
+      label-warn = "${icon c.red ""}%temperature-c%"
 
       [module/tray]
       type = internal/tray
-      tray-spacing = 6
+      format = "${open}<tray>${close}"
+      tray-background = ${c.bg1}
+      tray-spacing = 8px
+      tray-size = 50%
 
+      ; network + volume: one capsule (group g1)
       [module/network]
       type = internal/network
       interface-type = wireless
-      label-connected = "󰖩 %essid%"
-      label-disconnected = "󰖪"
-      label-disconnected-foreground = ${c.gray}
+      format-connected = "${open}<ramp-signal>%{O7}<label-connected>"
+      format-disconnected = "${open}<label-disconnected>"
+      label-connected = %essid%
+      ramp-signal-foreground = ${c.purple}
+      ramp-signal-0 = "󰤟"
+      ramp-signal-1 = "󰤢"
+      ramp-signal-2 = "󰤥"
+      ramp-signal-3 = "󰤨"
+      label-disconnected = "${icon c.gray "󰖪"}off"
 
       [module/pulseaudio]
       type = internal/pulseaudio
-      label-volume = "󰕾 %percentage%%"
-      label-muted = "󰖁 muted"
-      label-muted-foreground = ${c.gray}
+      format-volume = "%{O12}<ramp-volume>%{O7}<label-volume>${close}"
+      format-muted = "%{O12}<label-muted>${close}"
+      format-volume-background = ${c.bg1}
+      format-muted-background = ${c.bg1}
+      label-volume = %percentage%%
+      ramp-volume-foreground = ${c.yellow}
+      ramp-volume-0 = "󰕿"
+      ramp-volume-1 = "󰖀"
+      ramp-volume-2 = "󰕾"
+      label-muted = "${icon c.gray "󰖁"}muted"
       click-right = pwvucontrol
 
       [module/backlight]
       type = internal/backlight
       card = intel_backlight
       use-actual-brightness = true
-      label = "󰃠 %percentage%%"
+      format = "${open}<label>${close}"
+      label = "${icon c.green "󰃠"}%percentage%%"
 
       [module/battery]
       type = internal/battery
       battery = BAT1
       adapter = ACAD
       full-at = 99
-      label-charging = "󰂄 %percentage%%"
-      label-discharging = "󰁹 %percentage%%"
-      label-full = "󰁹 full"
+      format-charging = "${open}<label-charging>${close}"
+      format-discharging = "${open}<ramp-capacity>%{O7}<label-discharging>${close}"
+      format-full = "${open}<label-full>${close}"
+      label-charging = "${icon c.orange "󰂄"}%percentage%%"
+      label-discharging = %percentage%%
+      ramp-capacity-foreground = ${c.orange}
+      ramp-capacity-0 = "󰂎"
+      ramp-capacity-1 = "󰁻"
+      ramp-capacity-2 = "󰁽"
+      ramp-capacity-3 = "󰁿"
+      ramp-capacity-4 = "󰁹"
+      label-full = "${icon c.orange "󰁹"}full"
+
+      [module/session]
+      type = custom/text
+      format = "${open}%{F${c.red}}%{F-}${close}"
+      click-left = ${session-menu}/bin/bspwm-session-menu
     '';
   };
 }

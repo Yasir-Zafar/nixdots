@@ -28,13 +28,13 @@
 in
   stdenvNoCC.mkDerivation {
     pname = "basecamp-linux";
-    version = "4.0.1";
+    version = "4.2.1";
 
     src = fetchFromGitHub {
       owner = "ramisotti13-eng";
       repo = "BaseCamp-Linux";
-      rev = "baf87f96ac09b1b049e287f5b31786ab80433eba";
-      hash = "sha256-6LLEStKSSJAViWC9fnOWjbFesQGBygw14QVDm1tf6Wk=";
+      rev = "612a7785ac8ce59a151a624ba83a441bc2618586";
+      hash = "sha256-6stCdWLiHv5Vsh2eitrTfxDfuHgcVYUcTYO4Ef46f3k=";
     };
 
     nativeBuildInputs = [makeWrapper copyDesktopItems wrapGAppsHook3 gobject-introspection qt6.wrapQtAppsHook];
