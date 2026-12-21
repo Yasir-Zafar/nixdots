@@ -463,6 +463,9 @@ in {
       (profile "external" [(laptop {status = "disable";}) (screen {position = "0,0";})])
     ];
   };
+  # restarts instantly by default, so a relogin used up its 5-starts-in-10s limit
+  # before the new display was up and it stayed failed
+  systemd.user.services.kanshi.Service.RestartSec = 3;
 
   wayland.windowManager.mango = {
     enable = true;

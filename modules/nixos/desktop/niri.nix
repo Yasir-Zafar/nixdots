@@ -71,7 +71,8 @@
       Type = "simple";
       ExecStart = "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1";
       Restart = "on-failure";
-      RestartSec = 1;
+      # at 1s a relogin used up the 5-starts-in-10s limit before the new display was up
+      RestartSec = 3;
       TimeoutStopSec = 10;
     };
   };
