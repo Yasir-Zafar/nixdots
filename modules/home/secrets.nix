@@ -14,8 +14,6 @@
 
     secrets = {
       git_email = {};
-      # unused by config, recorded only (Thunderbird keeps the account)
-      proton_address = {};
     };
 
     # git's identity, written at login; programs.git includes it (tools/git.nix)

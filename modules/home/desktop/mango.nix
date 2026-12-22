@@ -15,6 +15,24 @@
   noctalia = args: "spawn,noctalia msg ${args}";
   wpctl = args: "spawn,wpctl ${args}";
 
+  # login: Thunderbird out of the way on tag 9 (its tray is windows-only). Only the first
+  # window moves; a window rule would catch compose windows too, they share the app id
+  mailStart = pkgs.writeShellApplication {
+    name = "mango-mail";
+    runtimeInputs = with pkgs; [jq config.wayland.windowManager.mango.package];
+    text = ''
+      thunderbird &
+      for _ in $(seq 60); do
+        id=$(mmsg get all-clients | jq -r '[.clients[] | select(.appid == "thunderbird")][0].id // empty')
+        if [ -n "$id" ]; then
+          mmsg dispatch tagsilent,9 client,"$id" >/dev/null
+          exit 0
+        fi
+        sleep 0.5
+      done
+    '';
+  };
+
   # Print = select an area (Esc cancels), Shift+Print = all outputs, Ctrl+Print = focused window; each is saved and copied
   shot = pkgs.writeShellApplication {
     name = "mango-screenshot";
@@ -474,7 +492,7 @@ in {
     systemd.enable = true;
 
     settings = {
-      exec_once = ["noctalia"];
+      exec_once = ["noctalia" "${mailStart}/bin/mango-mail"];
       # QT_QPA_PLATFORM / NIXOS_OZONE_WL: nixos/desktop/niri.nix
       env = ["QT_QPA_PLATFORMTHEME,gtk3"]; # keep in sync with qt.nix
 

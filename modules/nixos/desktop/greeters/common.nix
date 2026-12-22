@@ -45,6 +45,10 @@
       libheif.out
 
       cage
+
+      # system-wide, not home: its polkit policy ("unlock with system authentication")
+      # only registers from systemPackages
+      bitwarden-desktop
     ];
   };
 
