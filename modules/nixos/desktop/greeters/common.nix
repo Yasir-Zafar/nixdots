@@ -34,7 +34,7 @@
     systemPackages = with pkgs; [
       gnome-calendar
       gnome-calculator
-      # gnome-usage # mission-center (home: applications/utilities.nix) covers it
+      # gnome-usage # resources (home: applications/utilities.nix) covers it
       gnome-disk-utility
       file-roller
       gnome-autoar

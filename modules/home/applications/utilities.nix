@@ -18,7 +18,9 @@
     mediainfo # codecs, bitrate, resolution, tracks of any media file
     imagemagick # `magick in.png -resize 50% out.jpg`, `identify`
 
-    mission-center
+    resources # system monitor (Ctrl+Shift+Escape)
+    packet # Quick Share with the phone, no app needed there
+    metadata-cleaner # strip gps/author/exif before sending photos and documents
     warehouse # flatpak manager
     powertop
     pika-backup # borg backups of home to an external drive

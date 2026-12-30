@@ -9,6 +9,7 @@
     ./bspwm.nix
     ./noctalia.nix
     ./font-trial.nix
+    ./screen-tools.nix # copy text from the screen, record an area
   ];
 
   # hide polkit-gnome's xdg autostart copy: the user service already runs it

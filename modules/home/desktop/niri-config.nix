@@ -287,7 +287,7 @@ in {
         "Mod+W" = run "Zen" ["zen-beta"];
         "Mod+E" = run "Files" ["nautilus"];
         "Mod+Shift+U" = run "nx: updates and system overview (TUI)" ["ghostty" "--title=nx" "-e" "nx" "tui"];
-        "Ctrl+Shift+Escape" = run "Mission Center" ["missioncenter"];
+        "Ctrl+Shift+Escape" = run "Resources (system monitor)" ["resources"];
         "Mod+X" = run "Autoclicker: start/stop" ["way-clicker" "--nogui" "--toggle"];
 
         # --- Noctalia (`noctalia msg --help`) ---
@@ -318,6 +318,9 @@ in {
           action.spawn-sh = ''grim -g "$(slurp)" - | satty --filename - --output-filename ~/Pictures/Screenshots/satty-$(date +%F_%H-%M-%S).png'';
           hotkey-overlay.title = "Screenshot an area and annotate it";
         };
+
+        "Mod+Alt+T" = run "Copy the text in an area (OCR)" ["screen-text"];
+        "Mod+Alt+R" = run "Record an area: start/stop" ["screen-record"];
 
         # --- Screencast: share one window/monitor and switch it on the fly ---
         # (pick "niri dynamic cast target" in the portal dialog)

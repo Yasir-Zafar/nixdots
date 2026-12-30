@@ -47,6 +47,8 @@ in {
     libreoffice
     hunspellDicts.en_GB-ise # spell check for libreoffice and gtk apps
     hyphenDicts.en_GB # hyphenation (justified text, Tools > Language > Hyphenation)
+    typst # reports from plain text: `typst watch report.typ`
+    tinymist # its language server and preview (nvim: lsp.nix)
     pdfarranger # merge, split, rotate, reorder pdf pages
     # gnome-notes
     # thunderbird

@@ -176,7 +176,7 @@ in {
       "super + w" = "zen-beta";
       "super + e" = "nautilus";
       "super + shift + u" = "ghostty --title=nx -e nx tui";
-      "ctrl + shift + Escape" = "missioncenter";
+      "ctrl + shift + Escape" = "resources";
       "super + x" = "way-clicker --nogui --toggle";
 
       # noctalia equivalents
