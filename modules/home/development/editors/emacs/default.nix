@@ -2,6 +2,7 @@
 {
   config,
   pkgs,
+  my,
   ...
 }: let
   # on emacs' exec-path only, not the shell's PATH
@@ -13,7 +14,7 @@
     typescript-language-server
     typescript
     gopls # needs `go` from the project's own env (envrc)
-    nil
+    nixd
     lua-language-server
     bash-language-server
     vscode-langservers-extracted # json, css, html
@@ -37,6 +38,7 @@
   ];
 
   fonts = config.stylix.fonts;
+  nixdSettings = import ../../../../../lib/nixd.nix {inherit my;};
 
   nixEl = pkgs.writeText "nix.el" ''
     ;;; nix.el --- values from home-manager -*- lexical-binding: t -*-
@@ -45,6 +47,10 @@
     (defconst my/font-mono "${fonts.monospace.name}")
     (defconst my/font-sans "${fonts.sansSerif.name}")
     (defconst my/font-size ${toString (fonts.sizes.terminal * 10)})
+    (defconst my/nixd-settings '(:nixd (:nixpkgs (:expr ${builtins.toJSON nixdSettings.nixpkgs.expr})
+      :formatting (:command ["alejandra"])
+      :options (:nixos (:expr ${builtins.toJSON nixdSettings.options.nixos.expr})
+                :home-manager (:expr ${builtins.toJSON nixdSettings.options.home-manager.expr})))))
     (provide 'nix)
   '';
 in {

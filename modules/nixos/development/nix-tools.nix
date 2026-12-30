@@ -3,6 +3,6 @@
     statix
     deadnix
     alejandra
-    nil
+    nixd # settings: lib/nixd.nix
   ];
 }

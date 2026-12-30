@@ -60,7 +60,7 @@
     templates = {
       rust = {
         path = ../templates/rust;
-        description = "rust: cargo, clippy, rust-analyzer, bacon, openssl";
+        description = "rust: toolchain pinned with fenix, bacon, openssl";
       };
       python = {
         path = ../templates/python;
@@ -69,6 +69,10 @@
       node = {
         path = ../templates/node;
         description = "node: nodejs, pnpm, typescript + language server";
+      };
+      notebook = {
+        path = ../templates/notebook;
+        description = "notebook: jupyterlab with numpy, pandas, matplotlib, scikit-learn";
       };
       c = {
         path = ../templates/c;

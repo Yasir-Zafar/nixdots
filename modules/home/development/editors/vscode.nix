@@ -3,6 +3,7 @@
   config,
   pkgs,
   inputs,
+  my,
   ...
 }: let
   market = inputs.nix-vscode-extensions.extensions.${pkgs.stdenv.hostPlatform.system}.vscode-marketplace-release;
@@ -165,8 +166,8 @@ in {
         "clangd.arguments" = ["--background-index" "--clang-tidy" "--header-insertion=never"];
         "cSpell.language" = "en";
         "nix.enableLanguageServer" = true;
-        "nix.serverPath" = "nil";
-        "nix.serverSettings".nil.formatting.command = ["alejandra"];
+        "nix.serverPath" = "nixd";
+        "nix.serverSettings".nixd = import ../../../../lib/nixd.nix {inherit my;};
         "direnv.restart.automatic" = true;
         "claudeCode.preferredLocation" = "panel";
         "todo-tree.ripgrep.ripgrep" = "${pkgs.ripgrep}/bin/rg";

@@ -1,7 +1,12 @@
 {pkgs, ...}: {
   home = {
     packages = with pkgs; [
-      rustup
+      # stable, for one-off builds; a project pins its own with templates/rust (fenix)
+      cargo
+      rustc
+      clippy
+      rustfmt
+      rust-analyzer
       cargo-edit
       # cargo-watch # unmaintained; bacon is the replacement
       bacon

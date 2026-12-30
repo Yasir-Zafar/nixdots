@@ -338,7 +338,8 @@
         eglot-extend-to-xref t
         eglot-events-buffer-config '(:size 0 :format full) ; no event log: faster
         eglot-report-progress nil)
-  (add-to-list 'eglot-server-programs '(nix-ts-mode . ("nil")))
+  (add-to-list 'eglot-server-programs '(nix-ts-mode . ("nixd")))
+  (setq-default eglot-workspace-configuration my/nixd-settings)
   (add-to-list 'eglot-server-programs
                '((python-mode python-ts-mode) . ("basedpyright-langserver" "--stdio"))))
 

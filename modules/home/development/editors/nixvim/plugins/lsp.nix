@@ -1,5 +1,9 @@
 # language servers via nixvim's lsp module; nvim-lspconfig only for server defaults
-{pkgs, ...}: {
+{
+  pkgs,
+  my,
+  ...
+}: {
   programs.nixvim = {
     plugins.fidget = {
       enable = true;
@@ -36,7 +40,13 @@
           };
         };
 
-        nil_ls.enable = true;
+        # completes nixos/home-manager options from my own flakes
+        nixd = {
+          enable = true;
+          config.settings.nixd = import ../../../../../../lib/nixd.nix {inherit my;};
+        };
+
+        tinymist.enable = true; # typst
 
         # Python
         basedpyright.enable = true;

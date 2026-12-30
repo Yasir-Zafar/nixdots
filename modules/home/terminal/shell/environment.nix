@@ -7,7 +7,6 @@ in {
       GOPATH = "${dataHome}/go";
       GOBIN = "${dataHome}/go/bin";
       CARGO_HOME = "${dataHome}/cargo";
-      RUSTUP_HOME = "${dataHome}/rustup";
       NPM_CONFIG_CACHE = "${cacheHome}/npm";
       DOCKER_CONFIG = "${configHome}/docker";
       WINEPREFIX = "${dataHome}/wine";
@@ -39,7 +38,6 @@ in {
 
   xdg.configFile."ripgrep/ripgreprc".text = ''
     --hidden
-    --follow
     --glob=!.git/*
     --glob=!node_modules/*
     --glob=!target/*
