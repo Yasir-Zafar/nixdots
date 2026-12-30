@@ -52,11 +52,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1771646943,
-        "narHash": "sha256-9xRcrQaiNVQzynncoWepaT4SzzMeZoFopIcuPIch2iY=",
+        "lastModified": 1795179529,
+        "narHash": "sha256-tsvGe6XNbnunQdmJ6yQG0xbTXPDHZKmM7oK76Olwzto=",
         "owner": "Nomadcxx",
         "repo": "gSlapper",
-        "rev": "6e18f69f21f1b3ef1afb1c7b8eaf1b4890a716ef",
+        "rev": "cf74e77124e153d63355bd98874a17518b57e999",
         "type": "github"
       },
       "original": {
@@ -288,17 +288,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1791480379,
-        "narHash": "sha256-dK/dPt4IomL4SSvvXkYDoIBJegXn81z2VMRDiGagFPI=",
+        "lastModified": 1798210154,
+        "narHash": "sha256-7+c/NZlfG9+Vi64Q3HMNnHNu+Abg6RWXsJ5BZTdfWBk=",
         "owner": "Nomadcxx",
         "repo": "sysc-greet",
-        "rev": "4c98abc5bdddbf6c84d2a55d71b9120cbfccad0f",
+        "rev": "e1c1152e4ae7c457c292e5b4c8c13b2acca88e0c",
         "type": "github"
       },
       "original": {
         "owner": "Nomadcxx",
         "repo": "sysc-greet",
-        "rev": "4c98abc5bdddbf6c84d2a55d71b9120cbfccad0f",
         "type": "github"
       }
     },

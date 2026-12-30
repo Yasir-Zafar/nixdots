@@ -26,9 +26,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # pinned: later revs are unfree (cc-by-nc), and my allowUnfree can't reach the module's pkgs
     sysc-greet = {
-      url = "github:Nomadcxx/sysc-greet/4c98abc5bdddbf6c84d2a55d71b9120cbfccad0f";
+      url = "github:Nomadcxx/sysc-greet";
       inputs.nixpkgs.follows = "nixpkgs";
       # shares mango's copy of flake-utils (same commit)
       inputs.flake-utils.follows = "mango/scenefx/flake-utils";
