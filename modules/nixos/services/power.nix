@@ -20,11 +20,19 @@
     upower.enable = true;
     power-profiles-daemon.enable = false;
 
-    # lid: suspend unless docked; then mango moves to the external screen (logind defaults, written out)
+    # lid: suspend unless docked; then mango moves to the external screen. On battery it also
+    # hibernates after a while (HibernateDelaySec below)
     logind.settings.Login = {
-      HandleLidSwitch = "suspend";
+      HandleLidSwitch = "suspend-then-hibernate";
       HandleLidSwitchExternalPower = "suspend";
       HandleLidSwitchDocked = "ignore";
     };
+  };
+
+  # suspend-then-hibernate (lid, noctalia's idle suspend): how long it stays suspended before
+  # hibernating to the swapfile, on battery only
+  systemd.sleep.settings.Sleep = {
+    HibernateDelaySec = "2h";
+    HibernateOnACPower = false;
   };
 }

@@ -140,8 +140,11 @@ behavior_order = [ "lock", "screen-off", "lock-and-suspend" ]
     enabled = true
     timeout = 600.0
 
+    # suspend, and on battery hibernate later (nixos/services/power.nix). The screen is
+    # already locked by then ("lock" above)
     [idle.behavior.lock-and-suspend]
-    action = "lock_and_suspend"
+    action = "command"
+    command = "systemctl suspend-then-hibernate"
     enabled = true
     timeout = 900.0
 
