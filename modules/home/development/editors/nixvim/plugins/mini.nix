@@ -29,7 +29,6 @@
         statusline = {
           use_icons.__raw = "vim.g.have_nerd_font";
         };
-
       };
     };
 

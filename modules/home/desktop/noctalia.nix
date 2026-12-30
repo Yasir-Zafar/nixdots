@@ -12,8 +12,8 @@
   notWallpapers = ["profile.jpg" "wall.jpg"];
   isImage = name: lib.any (ext: lib.hasSuffix ext (lib.toLower name)) [".png" ".jpg" ".jpeg" ".webp"];
   repoWallpapers = lib.attrNames (lib.filterAttrs (name: type:
-    type == "regular" && isImage name && !(lib.elem name notWallpapers))
-  (builtins.readDir my.assets));
+      type == "regular" && isImage name && !(lib.elem name notWallpapers))
+    (builtins.readDir my.assets));
   wallpaper = "${folder}/sunset.png";
 in {
   home.file = lib.listToAttrs (map (name: {

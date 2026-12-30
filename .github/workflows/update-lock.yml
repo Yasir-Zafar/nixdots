@@ -1,0 +1,51 @@
+name: update lock files
+
+# Mondays: bump both flake.lock files, evaluate the system and the home with them, and open
+# (or refresh) a PR. If something was renamed or removed upstream this run fails instead, so
+# I know before I update.
+# Needs Settings > Actions > General > "Allow GitHub Actions to create … pull requests".
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: update-lock
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          github_access_token: ${{ github.token }}
+          extra_nix_config: experimental-features = nix-command flakes
+
+      - name: update
+        run: |
+          nix flake update --flake ./nix
+          nix flake update --flake ./hm
+
+      # here, because a PR opened with the workflow's own token doesn't start other workflows
+      - name: evaluate the system
+        run: nix eval --raw ./nix#nixosConfigurations.mntbnd.config.system.build.toplevel.drvPath
+      - name: evaluate the home
+        run: nix eval --raw ./hm#homeConfigurations.boi.activationPackage.drvPath
+
+      - name: open the PR
+        run: |
+          if git diff --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git commit -am "lock bump"
+          git push --force origin "$BRANCH"
+          if [ -z "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            gh pr create --head "$BRANCH" --title "lock bump" \
+              --body "Both flakes evaluate with these inputs. Nothing was built."
+          fi

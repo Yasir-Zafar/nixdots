@@ -729,7 +729,6 @@
         showTimeoutDuration.enable = true; # Show timeout remaining duration
         themeAttributes.enable = true; # Extra CSS data attributes for themes
 
-
         # Messaging / Chat
 
         clearUrls.enable = true; # Strip tracking params from links
@@ -756,11 +755,9 @@
 
         crashHandler.enable = true; # Catch & recover from crashes
 
-
         # Loading Screen
 
         loadingQuotes.enable = true; # Custom loading screen quotes
-
 
         # Miscellaneous
 

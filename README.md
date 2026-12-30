@@ -4,12 +4,12 @@
 
 # nixdots
 
-**A flake-based NixOS + Home Manager setup for one laptop, built around niri and Gruvbox.**
+**A flake-based NixOS + Home Manager setup for one laptop, built around mango and Gruvbox.**
 
 <br />
 
 [![NixOS](https://img.shields.io/badge/NixOS-unstable-458588?style=for-the-badge&logo=nixos&logoColor=ebdbb2&labelColor=282828)](https://nixos.org)
-[![niri](https://img.shields.io/badge/WM-niri-b16286?style=for-the-badge&labelColor=282828)](https://github.com/YaLTeR/niri)
+[![mango](https://img.shields.io/badge/WM-mango-b16286?style=for-the-badge&labelColor=282828)](https://github.com/mangowm/mango)
 [![Home Manager](https://img.shields.io/badge/Home_Manager-flake-689d6a?style=for-the-badge&labelColor=282828)](https://github.com/nix-community/home-manager)
 [![Theme](https://img.shields.io/badge/theme-gruvbox_dark-d79921?style=for-the-badge&labelColor=282828)](https://github.com/morhetz/gruvbox)
 <br />
@@ -17,7 +17,7 @@
 [![last commit](https://img.shields.io/github/last-commit/Yasir-Zafar/nixdots?style=for-the-badge&labelColor=282828&color=d65d0e)](https://github.com/Yasir-Zafar/nixdots/commits/main)
 [![repo size](https://img.shields.io/github/repo-size/Yasir-Zafar/nixdots?style=for-the-badge&labelColor=282828&color=cc241d)](https://github.com/Yasir-Zafar/nixdots)
 
-[Overview](#overview) · [Layout](#layout) · [Install](#install) · [nx](#nx) · [Greeters](#greeters) · [Usage guide](docs/USAGE.md) · [Apps](docs/APPS.md) · [Preferences](docs/PREFERENCES.md) · [Credits](#credits)
+[Overview](#overview) · [Layout](#layout) · [Install](#install) · [nx](#nx) · [Greeters](#greeters) · [Credits](#credits) · [License](#license)
 
 </div>
 
@@ -28,7 +28,7 @@
 | | |
 | --- | --- |
 | **OS** | NixOS `nixos-unstable`, latest kernel, systemd-boot |
-| **Compositor** | [niri](https://github.com/YaLTeR/niri) (scrollable tiling, Wayland) |
+| **Compositor** | [mango](https://github.com/mangowm/mango) (dwm-style tags and tiling, Wayland); [niri](https://github.com/YaLTeR/niri) as the second session, bspwm for X11-only apps |
 | **Shell / bar** | [Noctalia](https://github.com/noctalia-dev/noctalia) |
 | **Greeter** | [sysc-greet](https://github.com/Nomadcxx/sysc-greet) on greetd, Gruvbox + ASCII rain |
 | **Terminal** | Ghostty, starship prompt, zellij, atuin, lazygit, yazi, fastfetch |
@@ -59,14 +59,14 @@ dots/
 │   │   ├── nix.nix        nix settings, gc, store optimise
 │   │   ├── boot/          systemd-boot, kernel params (documented, test-first)
 │   │   ├── hardware/      Intel graphics, swap, firmware, Mountain keyboard (BaseCamp)
-│   │   ├── desktop/       niri, bspwm (X11 session), fonts, flatpak, greeters/ (sysc-greet active + alternates), gnome
-│   │   ├── services/      audio, bluetooth, networking, power, syncthing, valent, waydroid
+│   │   ├── desktop/       mango, niri, bspwm (X11 session), fonts, flatpak, greeters/ (sysc-greet active + alternates), gnome
+│   │   ├── services/      audio, bluetooth, networking, power, syncthing, backups, valent, waydroid
 │   │   ├── gaming/        steam, gamemode, launchers, emulators
 │   │   ├── development/   system-level toolchains, docker
 │   │   ├── security/
 │   │   └── users/
 │   └── home/             home-manager modules
-│       ├── desktop/       niri config, bspwm session, noctalia, stylix, gtk/qt, gnome settings
+│       ├── desktop/       mango and niri config, bspwm session, noctalia, stylix, gtk/qt, gnome settings
 │       ├── terminal/      ghostty, shells + aliases, prompt, tools
 │       ├── development/   editors (nixvim: Neovim written in Nix, VS Code, JetBrains), languages, git
 │       └── applications/  media, documents, network, utilities, games, zen, nixcord, easyeffects, default apps
@@ -76,9 +76,8 @@ dots/
 │   └── …                  way-clicker, basecamp-linux, charge-grinder
 ├── lib/default.nix       values both flakes share (user, host, git, colors, assets)
 ├── secrets/              encrypted personal values (sops-nix); the key is not in the repo
-├── templates/            per-project dev shells (rust, python, node, c)
+├── templates/            per-project dev shells (rust, python, notebook, node, c)
 ├── assets/               wallpaper, avatar, GTK and icon themes
-├── docs/                 usage guide, what every app is for, preferences
 └── statix.toml           lint ignores
 ```
 
@@ -105,7 +104,7 @@ sudo nixos-rebuild switch --flake ./nix#mntbnd
 nix run home-manager -- switch --flake ./hm#boi
 ```
 
-After the first switch, everything goes through `nx`. The full guide (everyday loop, every `nx` command, common tasks, recovery, key binds) is in [docs/USAGE.md](docs/USAGE.md); every installed app and what it is for is in [docs/APPS.md](docs/APPS.md); what to keep and what not to change is in [docs/PREFERENCES.md](docs/PREFERENCES.md).
+After the first switch, everything goes through `nx`. `Mod+Shift+/` lists the key binds.
 
 ## nx
 
@@ -127,6 +126,7 @@ After the first switch, everything goes through `nx`. The full guide (everyday l
 | `nx firmware [check\|update\|…]` | firmware updates through fwupd / LVFS |
 | `nx try <greeter>` | boot-test another greeter (see below) |
 | `nx apps [--all]` | installed apps by the disk space only they use |
+| `nx pkgs [list\|bump\|new]` | my own packages in `pkgs/`: versions, bump one to its newest release, start a new one |
 | `nx loc` | lines of code in the repo, by category |
 | `nx tui` | all of the above in one interactive view (Mod+Shift+U) |
 | `nx lint` / `nx fmt` | statix + deadnix, and alejandra |
@@ -157,20 +157,25 @@ nx fmt && nx lint
 New projects get their toolchain from a template instead of the global profile:
 
 ```sh
-nix flake init -t ~/dots/nix#rust   # or python, node, c
+nix flake init -t ~/dots/nix#rust   # or python, notebook, node, c
 direnv allow
 ```
 
-CI runs the same statix, deadnix and alejandra checks on every push and pull request, plus rustfmt, clippy and the tests for `nx`.
+CI runs the same statix, deadnix and alejandra checks on every push and pull request, plus rustfmt, clippy and the tests for `nx`. It also evaluates both flakes and builds the packages in `pkgs/`. Every Monday it opens a PR with updated lock files.
 
 ## Credits
 
+- [mango](https://github.com/mangowm/mango)
 - [niri](https://github.com/YaLTeR/niri) and [niri-flake](https://github.com/epireyn/niri-flake) (epireyn's fork of sodiboo's)
 - [Noctalia](https://github.com/noctalia-dev/noctalia)
 - [sysc-greet](https://github.com/Nomadcxx/sysc-greet)
 - [Millennium](https://github.com/SteamClientHomebrew/Millennium), [Stylix](https://github.com/nix-community/stylix), [nixvim](https://github.com/nix-community/nixvim), [nixcord](https://github.com/FlameFlag/nixcord), [nh](https://github.com/nix-community/nh)
 - [zen-browser-flake](https://github.com/0xc000022070/zen-browser-flake), [nix-flake-helium-browser](https://github.com/oxcl/nix-flake-helium-browser), [claude-code-nix](https://github.com/sadjow/claude-code-nix), [nix-flatpak](https://github.com/gmodena/nix-flatpak), [nix-index-database](https://github.com/nix-community/nix-index-database), [sops-nix](https://github.com/Mic92/sops-nix)
 - [Gruvbox Plus icons](https://github.com/SylEleuth/gruvbox-plus-icon-pack) and [Gruvbox GTK theme](https://github.com/Fausto-Korpsvart/Gruvbox-GTK-Theme)
+
+## License
+
+My own code is [MIT](LICENSE). The themes, icons and wallpapers in [`assets/`](assets/README.md) belong to others and keep their own licenses.
 
 <div align="center">
 <br />

@@ -110,7 +110,14 @@
       };
 
       # [user] email, decrypted at login by sops-nix
-      includes = [{inherit (config.sops.templates."git-identity") path;}];
+      includes = [
+        {inherit (config.sops.templates."git-identity") path;}
+        # my dots: refuse a commit that isn't formatted (.githooks/pre-commit)
+        {
+          condition = "gitdir:${my.home}/dots/";
+          contents.core.hooksPath = "${my.home}/dots/.githooks";
+        }
+      ];
 
       ignores = [
         ".DS_Store"
