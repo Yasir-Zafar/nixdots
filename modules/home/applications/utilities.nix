@@ -19,7 +19,7 @@
     imagemagick # `magick in.png -resize 50% out.jpg`, `identify`
 
     resources # system monitor (Ctrl+Shift+Escape)
-    packet # Quick Share with the phone, no app needed there
+    # packet # Quick Share with the phone; its bluetooth library doesn't compile with rust 1.100 (2026-12-30)
     metadata-cleaner # strip gps/author/exif before sending photos and documents
     warehouse # flatpak manager
     powertop
