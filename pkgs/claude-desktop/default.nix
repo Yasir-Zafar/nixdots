@@ -73,7 +73,7 @@ stdenv.mkDerivation rec {
     (lib.getLib pipewire) # claude-native-binding.node (screen capture)
   ];
   # dlopen'd at runtime, so autoPatchelf can't see them (libGL: LD_LIBRARY_PATH below, the GPU process needs it)
-  runtimeDependencies = [libayatana-appindicator (lib.getLib systemd)];
+  runtimeDependencies = [libayatana-appindicator libsecret (lib.getLib systemd)];
 
   installPhase = ''
     runHook preInstall
