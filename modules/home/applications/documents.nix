@@ -41,7 +41,7 @@ in {
     apostrophe
     gnome-text-editor
     gnome-decoder
-    # gnome-frog # ocr: grab text from images (posthog broken in nixpkgs, 2026-10)
+    gnome-frog # ocr: grab text from images
     # errands
     # spelling from the hunspell/hyphen dicts below, Calibri/Cambria stand-ins are system fonts
     libreoffice

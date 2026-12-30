@@ -12,15 +12,6 @@
     cpu.intel.updateMicrocode = true;
   };
 
-  # enableAllFirmware pulls facetimehd-calibration, whose unrar-wrapper -> unar ->
-  # gnustep-base chain fails to build (2026-12); real unrar extracts the same
-  # fixed-output firmware. Drop this once gnustep-base builds again.
-  nixpkgs.overlays = [
-    (final: prev: {
-      facetimehd-calibration = prev.facetimehd-calibration.override {unrar-wrapper = final.unrar;};
-    })
-  ];
-
   # the Intel TCO hardware watchdog only produces "watchdog did not stop!" at shutdown
   boot.blacklistedKernelModules = ["iTCO_wdt"];
 
