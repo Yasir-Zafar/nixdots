@@ -710,12 +710,12 @@ in {
         "SUPER+ALT,UP,${wpctl "set-volume @DEFAULT_AUDIO_SINK@ 5%+"}"
         "SUPER+ALT,DOWN,${wpctl "set-volume @DEFAULT_AUDIO_SINK@ 5%-"}"
       ];
-      # touchpad: 3 fingers sideways switch tags, up/down move focus; 4 fingers switch tags with windows / open the overview
+      # touchpad: 3 fingers up/down switch tags, sideways move focus; 4 fingers switch tags with windows / open the overview
       gesturebind = [
-        "none,right,3,viewtoleft,0"
-        "none,left,3,viewtoright,0"
-        "none,up,3,focusdir,up"
-        "none,down,3,focusdir,down"
+        "none,left,3,focusdir,left"
+        "none,right,3,focusdir,right"
+        "none,down,3,viewtoleft,0"
+        "none,up,3,viewtoright,0"
         "none,right,4,viewprev_have_client"
         "none,left,4,viewnext_have_client"
         "none,up,4,enteroverview"
