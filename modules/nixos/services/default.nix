@@ -8,6 +8,7 @@
     ./compat.nix
     ./syncthing.nix
     ./kdeconnect.nix
+    ./backup.nix
     # ./waydroid.nix # off for now; module kept
   ];
 }
