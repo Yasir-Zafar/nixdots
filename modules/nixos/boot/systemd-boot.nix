@@ -52,7 +52,6 @@
     supportedFilesystems = ["ntfs"];
 
     tmp.cleanOnBoot = true;
-
   };
 
   systemd.coredump = {
@@ -68,6 +67,9 @@
   };
 
   # earlyoom is the oom killer; systemd-oomd watched no slices here
-  services.earlyoom.enable = true;
+  services.earlyoom = {
+    enable = true;
+    enableNotifications = true; # says which app it closed
+  };
   systemd.oomd.enable = false;
 }

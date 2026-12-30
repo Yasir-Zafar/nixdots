@@ -16,6 +16,7 @@
 
       # fewer parallel downloads so big tarballs don't all time out
       max-jobs = 4;
+      cores = 4; # per job; the default (0) lets every job use all 14 threads
       max-substitution-jobs = 4;
       http-connections = 8;
       download-attempts = 10;
