@@ -121,6 +121,11 @@
   in {
     formatter.x86_64-linux = pkgs.alejandra;
 
+    # my own packages (../pkgs) by name: CI builds them, `nx pkgs bump` updates them
+    packages.x86_64-linux = {
+      inherit (pkgs) nx way-clicker basecamp-linux charge-grinder claude-desktop;
+    };
+
     # `nix flake check ./hm` evaluates the home (nothing built), so a broken home fails it
     checks.x86_64-linux.home-evaluates = pkgs.writeText "home-evaluates" (
       builtins.unsafeDiscardStringContext inputs.self.homeConfigurations.${my.user}.activationPackage.drvPath

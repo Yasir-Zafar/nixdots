@@ -94,6 +94,11 @@ enum Cmd {
         #[arg(value_enum)]
         greeter: cmd::try_greeter::Greeter,
     },
+    /// My own packages: list (default) | bump <name> | new <name>
+    Pkgs {
+        #[command(subcommand)]
+        action: Option<cmd::pkgs::Action>,
+    },
     /// Lines of code in the config and in nx, by category, with totals
     #[command(visible_alias = "lines")]
     Loc,
@@ -155,6 +160,7 @@ fn main() {
         Cmd::Doctor => cmd::doctor::print(&paths),
         Cmd::Rollback { target, generation } => cmd::rollback::run(target, generation.as_deref()),
         Cmd::Try { greeter } => cmd::try_greeter::run(&paths, greeter),
+        Cmd::Pkgs { action } => cmd::pkgs::run(&paths, action.unwrap_or(cmd::pkgs::Action::List)),
         Cmd::Loc => cmd::loc::print(&paths),
         Cmd::Lint => cmd::tools::lint(&paths),
         Cmd::Fmt => cmd::tools::fmt(&paths),

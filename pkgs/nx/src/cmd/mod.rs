@@ -5,6 +5,7 @@ pub mod apps;
 pub mod doctor;
 pub mod firmware;
 pub mod loc;
+pub mod pkgs;
 pub mod rebuild;
 pub mod rollback;
 pub mod status;

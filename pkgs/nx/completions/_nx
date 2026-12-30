@@ -1,6 +1,6 @@
 #compdef nx
 # nx completions (zsh). @jq@ is replaced at build time.
-local -a cmds=(update os home all build clean optimise diff status apps storage firmware doctor rollback try loc lint fmt tui help)
+local -a cmds=(update os home all build clean optimise diff status apps storage firmware doctor rollback try pkgs loc lint fmt tui help)
 if (( CURRENT == 2 )); then
   _describe 'command' cmds
 elif [[ $words[2] == os ]]; then
@@ -17,6 +17,13 @@ elif [[ $words[2] == rollback ]]; then
   _values 'target' os home
 elif [[ $words[2] == try ]]; then
   _values 'greeter' tuigreet lightdm gdm ly sysc
+elif [[ $words[2] == pkgs ]]; then
+  if (( CURRENT == 3 )); then
+    _values 'action' list bump new
+  elif [[ $words[3] == bump ]]; then
+    local -a own=(~/dots/pkgs/*/default.nix(N:h:t))
+    _describe 'package' own
+  fi
 elif [[ $words[2] == update ]]; then
   local -a inputs=(${(f)"$(@jq@ -r '.nodes.root.inputs | keys[]' ~/dots/nix/flake.lock ~/dots/hm/flake.lock 2>/dev/null | sort -u)"})
   _describe 'input' inputs
