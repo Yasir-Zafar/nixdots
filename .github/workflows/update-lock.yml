@@ -24,7 +24,14 @@ jobs:
       - uses: cachix/install-nix-action@v32
         with:
           github_access_token: ${{ github.token }}
-          extra_nix_config: experimental-features = nix-command flakes
+          # my extra caches, so what they hold isn't listed as building from source
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            extra-substituters = https://noctalia.cachix.org https://nix-community.cachix.org
+            extra-trusted-public-keys = noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4= nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=
+
+      - name: note what already builds from source
+        run: bash .github/from-source.sh > "$RUNNER_TEMP/before"
 
       - name: update
         run: |
@@ -37,6 +44,19 @@ jobs:
       - name: evaluate the home
         run: nix eval --raw ./hm#homeConfigurations.boi.activationPackage.drvPath
 
+      # names that weren't on the list before the bump: likely breakers (packet would have shown)
+      - name: list what newly builds from source
+        run: |
+          bash .github/from-source.sh > "$RUNNER_TEMP/after"
+          {
+            echo "Both flakes evaluate with these inputs. Nothing was built."
+            echo
+            echo "Newly built from source (not in any cache):"
+            echo '```'
+            comm -13 "$RUNNER_TEMP/before" "$RUNNER_TEMP/after"
+            echo '```'
+          } > "$RUNNER_TEMP/body.md"
+
       - name: open the PR
         run: |
           if git diff --quiet; then exit 0; fi
@@ -46,6 +66,7 @@ jobs:
           git commit -am "lock bump"
           git push --force origin "$BRANCH"
           if [ -z "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
-            gh pr create --head "$BRANCH" --title "lock bump" \
-              --body "Both flakes evaluate with these inputs. Nothing was built."
+            gh pr create --head "$BRANCH" --title "lock bump" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr edit "$BRANCH" --body-file "$RUNNER_TEMP/body.md"
           fi
