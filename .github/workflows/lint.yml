@@ -64,6 +64,14 @@ jobs:
       - name: home (hm/)
         run: nix eval --raw ./hm#homeConfigurations.boi.activationPackage.drvPath
 
+      # not locked on purpose, so this also catches a package renamed or removed upstream
+      - name: templates
+        run: |
+          for t in templates/*/; do
+            echo "$t"
+            nix eval --no-write-lock-file --raw "./$t#devShells.x86_64-linux.default.drvPath"
+          done
+
   packages:
     # really builds my own packages (pkgs/); eval alone misses a dead download or a bad hash
     runs-on: ubuntu-latest
