@@ -1,18 +1,19 @@
 //! `nx tui`: tabs for status, apps, storage, doctor, generations and lines of code.
 //! Data loads in background threads so the UI never freezes; the heavy tabs (apps,
-//! storage) only measure when asked. Actions (update, build, switch, …) run `nx <command>`
-//! inside the TUI, with its output in a pane and live system stats below.
+//! storage) only measure when asked. Actions (update, build, switch, …) step out of the TUI
+//! and run `nx <command>` on the terminal itself, so nh draws its own build view.
 
-mod job;
 mod theme;
 mod view;
 
 use crate::cmd::{apps, doctor, loc, rollback, status, storage};
 use crate::sh::Paths;
+use crate::ui;
 use anyhow::Result;
-use job::Job;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::widgets::{ListState, TableState};
+use std::io::Write;
+use std::process::Command;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
 
@@ -98,7 +99,6 @@ pub struct App {
     pub confirm: Option<Action>,
     /// confirmed, waiting for the main loop (which owns the terminal) to start it
     pending: Option<Action>,
-    pub job: Option<Job>,
     pub message: Option<String>,
     quit: bool,
 }
@@ -126,7 +126,6 @@ impl App {
             gens_list: ListState::default().with_selected(Some(0)),
             confirm: None,
             pending: None,
-            job: None,
             message: None,
             quit: false,
         }
@@ -163,7 +162,7 @@ impl App {
 
     /// After an action: refresh the cheap tabs that were open; the heavy ones keep their
     /// numbers until you reload them (r).
-    fn refresh_after_job(&mut self) {
+    fn refresh_after_action(&mut self) {
         for tab in Tab::ALL {
             let seen = match tab {
                 Tab::Status => !matches!(self.status, Load::Idle),
@@ -237,38 +236,6 @@ impl App {
     fn key(&mut self, k: KeyEvent) {
         self.message = None;
         let ctrl_c = k.code == KeyCode::Char('c') && k.modifiers.contains(KeyModifiers::CONTROL);
-
-        // a running or finished job owns the screen
-        if let Some(job) = &mut self.job {
-            let running = job.finished.is_none();
-            let lines = job.screen.lock().map(|s| s.lines.len()).unwrap_or(0);
-            // the last line shown can't go above a screenful, or the pane empties out
-            let top = job.height.get().min(lines);
-            let now = job.scroll.unwrap_or(lines);
-            let up = |by: usize| (lines > top).then(|| now.saturating_sub(by).max(top));
-            match k.code {
-                _ if ctrl_c && running => {
-                    if !job.stop() {
-                        self.message = Some("activating, can't be stopped now".into());
-                    }
-                }
-                KeyCode::Up | KeyCode::Char('k') => job.scroll = up(1),
-                KeyCode::PageUp => job.scroll = up(20),
-                KeyCode::Home | KeyCode::Char('g') => job.scroll = up(lines),
-                KeyCode::Down | KeyCode::Char('j') | KeyCode::PageDown => {
-                    let step = if k.code == KeyCode::PageDown { 20 } else { 1 };
-                    job.scroll = job.scroll.map(|s| s + step).filter(|s| *s < lines);
-                }
-                KeyCode::End | KeyCode::Char('f') | KeyCode::Char('G') => job.scroll = None,
-                KeyCode::Esc | KeyCode::Char('q') | KeyCode::Enter if !running => {
-                    self.job = None;
-                    self.refresh_after_job();
-                }
-                _ if running => self.message = Some("still running (Ctrl+C stops it)".into()),
-                _ => {}
-            }
-            return;
-        }
 
         // a pending y/n question takes every key
         if let Some(action) = self.confirm.take() {
@@ -445,9 +412,35 @@ fn move_selection(state: &mut TableState, code: KeyCode, len: usize) {
     state.select(Some(next));
 }
 
-/// sudo without a password prompt works (cached, or NOPASSWD)?
-fn sudo_ready() -> bool {
-    crate::sh::succeeds(crate::sh::cmd("sudo").args(["-n", "true"]))
+/// Leave the TUI, run `nx <args>` with the terminal attached, wait for Enter, come back.
+fn run_action(action: &Action) {
+    extern "C" fn ignore(_: libc::c_int) {}
+
+    ratatui::restore();
+    // start on a clean screen; what was there before stays in the scrollback
+    print!("\x1b[2J\x1b[H");
+    ui::step(&format!("{} (nx {})", action.label, action.args.join(" ")));
+
+    // Ctrl+C goes to everything on the terminal: it should stop the build, not the TUI. An
+    // empty handler rather than SIG_IGN, which the child would inherit
+    // SAFETY: the handler does nothing, and the previous one is put back below
+    let previous = unsafe { libc::signal(libc::SIGINT, ignore as *const () as libc::sighandler_t) };
+    let exe = std::env::current_exe().unwrap_or_else(|_| "nx".into());
+    let result = Command::new(exe).args(&action.args).status();
+
+    println!();
+    match &result {
+        Ok(s) if s.success() => ui::good("done"),
+        Ok(_) => ui::caution("failed or stopped"),
+        Err(e) => ui::err(&format!("could not start: {e}")),
+    }
+    print!("  Enter: back to nx ");
+    let _ = std::io::stdout().flush();
+    let _ = std::io::stdin().read_line(&mut String::new());
+    // SAFETY: as above
+    unsafe {
+        libc::signal(libc::SIGINT, previous);
+    }
 }
 
 pub fn run(paths: &Paths) -> Result<()> {
@@ -457,9 +450,6 @@ pub fn run(paths: &Paths) -> Result<()> {
     let result = (|| -> Result<()> {
         while !app.quit {
             app.receive();
-            if let Some(job) = &mut app.job {
-                job.poll();
-            }
             terminal.draw(|f| view::draw(f, &mut app))?;
             if event::poll(Duration::from_millis(100))?
                 && let Event::Key(k) = event::read()?
@@ -468,32 +458,14 @@ pub fn run(paths: &Paths) -> Result<()> {
                 app.key(k);
             }
             if let Some(action) = app.pending.take() {
-                // the job's output goes to a pane, so a sudo password prompt there would
-                // hang; ask for it up front on the plain terminal when it isn't cached
-                if action.root && !sudo_ready() {
-                    ratatui::restore();
-                    println!("nx needs sudo for: {}", action.label);
-                    let ok = crate::sh::run(crate::sh::cmd("sudo").arg("-v")).unwrap_or(false);
-                    terminal = ratatui::init();
-                    terminal.clear()?;
-                    if !ok {
-                        app.message = Some("sudo failed, nothing was run".into());
-                        continue;
-                    }
-                }
-                match Job::start(&action.label, &action.args, &app.paths.links) {
-                    Ok(job) => app.job = Some(job),
-                    Err(e) => app.message = Some(format!("could not start: {e:#}")),
-                }
+                run_action(&action);
+                terminal = ratatui::init();
+                terminal.clear()?;
+                app.refresh_after_action();
             }
         }
         Ok(())
     })();
-    if let Some(job) = &mut app.job
-        && job.finished.is_none()
-    {
-        job.stop();
-    }
     ratatui::restore();
     result
 }

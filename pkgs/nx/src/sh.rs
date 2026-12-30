@@ -95,7 +95,7 @@ fn low_battery() -> Option<u32> {
 }
 
 /// Every process as (pid, parent pid, command line with NULs between the arguments).
-pub(crate) fn processes() -> Vec<(i32, i32, String)> {
+fn processes() -> Vec<(i32, i32, String)> {
     std::fs::read_dir("/proc")
         .into_iter()
         .flatten()
@@ -117,7 +117,7 @@ pub(crate) fn processes() -> Vec<(i32, i32, String)> {
 
 /// System or home activation is running. Stopping that half-way can leave a half-switched
 /// system, so it is never interrupted.
-pub(crate) fn activating(procs: &[(i32, i32, String)]) -> bool {
+fn activating(procs: &[(i32, i32, String)]) -> bool {
     procs.iter().any(|(_, _, args)| {
         args.split('\0').any(|a| {
             let name = Path::new(a).file_name();
@@ -128,7 +128,7 @@ pub(crate) fn activating(procs: &[(i32, i32, String)]) -> bool {
 }
 
 /// The process and everything started below it (nh, nix, nom, ...).
-pub(crate) fn family(procs: &[(i32, i32, String)], pid: i32) -> Vec<i32> {
+fn family(procs: &[(i32, i32, String)], pid: i32) -> Vec<i32> {
     let mut pids = vec![pid];
     let mut i = 0;
     while let Some(&parent) = pids.get(i) {
@@ -138,7 +138,7 @@ pub(crate) fn family(procs: &[(i32, i32, String)], pid: i32) -> Vec<i32> {
     pids
 }
 
-pub(crate) fn signal(pids: &[i32], sig: i32) {
+fn signal(pids: &[i32], sig: i32) {
     for &pid in pids {
         // SAFETY: plain kill(2) on pids we just listed
         unsafe {
@@ -147,50 +147,11 @@ pub(crate) fn signal(pids: &[i32], sig: i32) {
     }
 }
 
-/// In the TUI's output pane nh writes to a pipe, and rom (nh's build monitor since 4.5)
-/// then prints every build line instead of its live tree. `script` gives nh a terminal the
-/// size of the pane (NX_PANE, set by tui/job.rs), whose screen model follows the redraws.
-/// That terminal is a new tty, so a sudo ticket cached on mine doesn't carry over; fine
-/// while wheel needs no password.
-fn pane_pty(c: &Command) -> Option<Command> {
-    let size = std::env::var("NX_PANE").ok()?;
-    let (cols, rows) = size.split_once('x')?;
-    let (cols, rows): (u16, u16) = (cols.parse().ok()?, rows.parse().ok()?);
-    if c.get_program() != "nh" {
-        return None;
-    }
-    let quote = |s: &std::ffi::OsStr| format!("'{}'", s.to_string_lossy().replace('\'', r"'\''"));
-    let line: Vec<String> = std::iter::once(c.get_program())
-        .chain(c.get_args())
-        .map(quote)
-        .collect();
-    let mut s = Command::new("script");
-    s.args(["-qefc"])
-        .arg(format!(
-            "stty cols {cols} rows {rows}; exec {}",
-            line.join(" ")
-        ))
-        .arg("/dev/null")
-        .env("SHELL", "/bin/sh");
-    for (k, v) in c.get_envs() {
-        match v {
-            Some(v) => s.env(k, v),
-            None => s.env_remove(k),
-        };
-    }
-    if let Some(dir) = c.get_current_dir() {
-        s.current_dir(dir);
-    }
-    Some(s)
-}
-
 /// `status()` for updates and builds: refuses to start below LOW_BATTERY and stops what is
 /// running (like Ctrl+C) when the battery gets there, unless activation has begun. Both are
 /// errors, so chains like `nx all` stop too.
 fn guarded_status(c: &mut Command) -> Result<ExitStatus> {
     let name = c.get_program().to_string_lossy().into_owned();
-    let mut in_pty = pane_pty(c);
-    let c = in_pty.as_mut().unwrap_or(c);
     if let Some(level) = low_battery() {
         bail!("battery at {level}%, not starting {name}");
     }

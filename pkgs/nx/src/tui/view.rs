@@ -1,6 +1,5 @@
 //! Drawing, in gruvbox (see theme.rs).
 
-use super::job::{self, Cells, Job};
 use super::theme::{self as t, AQUA, BG2, BLUE, FG, FG4, GRAY, GREEN, ORANGE, PURPLE, RED, YELLOW};
 use super::{App, Load, SortBy, Tab};
 use crate::cmd::apps::Class;
@@ -8,7 +7,6 @@ use crate::ui::{human, human_binary};
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Color, Style};
-use ratatui::symbols;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{
     Block, BorderType, Cell, Clear, List, ListItem, Paragraph, Row, Table, Wrap,
@@ -70,18 +68,14 @@ pub fn draw(f: &mut Frame, app: &mut App) {
     ])
     .areas(f.area());
 
-    // tabs centred across the whole width; the nx badge sits on the left. While a job
-    // runs they can't be used, so they step back.
-    let busy = app.job.as_ref().is_some_and(|j| j.finished.is_none());
+    // tabs centred across the whole width; the nx badge sits on the left
     let mut spans = vec![];
     for (i, tab) in Tab::ALL.iter().enumerate() {
         if i > 0 {
             spans.push(Span::styled("   ", Style::new()));
         }
         let label = format!(" {} {} ", i + 1, tab.title());
-        let style = if busy {
-            Style::new().fg(BG2)
-        } else if *tab == app.tab {
+        let style = if *tab == app.tab {
             t::key(YELLOW)
         } else {
             Style::new().fg(FG4)
@@ -91,17 +85,13 @@ pub fn draw(f: &mut Frame, app: &mut App) {
     f.render_widget(Line::from(spans).centered(), top);
     f.render_widget(Span::styled(" nx ", t::key(AQUA)), top);
 
-    if let Some(job) = &app.job {
-        job_view(f, job, body);
-    } else {
-        match app.tab {
-            Tab::Status => status(f, app, body),
-            Tab::Apps => apps(f, app, body),
-            Tab::Storage => storage(f, app, body),
-            Tab::Doctor => doctor(f, app, body),
-            Tab::Generations => generations(f, app, body),
-            Tab::Code => code(f, app, body),
-        }
+    match app.tab {
+        Tab::Status => status(f, app, body),
+        Tab::Apps => apps(f, app, body),
+        Tab::Storage => storage(f, app, body),
+        Tab::Doctor => doctor(f, app, body),
+        Tab::Generations => generations(f, app, body),
+        Tab::Code => code(f, app, body),
     }
 
     key_panel(f, app, keys);
@@ -120,62 +110,40 @@ fn key_panel(f: &mut Frame, app: &App, area: Rect) {
         }
         Line::from(spans)
     }
-    let (first, second): (Line, Line) = if let Some(job) = &app.job {
-        let running = job.finished.is_none();
-        (
-            badges(
-                "View",
-                &[
-                    ("↑↓", "scroll", BLUE),
-                    ("PgUp/PgDn", "page", BLUE),
-                    ("Home", "top", BLUE),
-                    ("End", "follow", BLUE),
-                ],
-            ),
-            if running {
-                badges("Job", &[("Ctrl+C", "stop it", RED)])
-            } else {
-                badges("Job", &[("Enter", "back to the tabs", GREEN)])
-            },
-        )
-    } else {
-        let mut nav: Vec<(&str, &str, Color)> = vec![
-            ("1-6", "tab", BLUE),
-            ("←→", "tab", BLUE),
-            ("r", "reload", BLUE),
-            ("q", "quit", BLUE),
-        ];
-        let tab: &[(&str, &str, Color)] = match app.tab {
-            Tab::Apps if app.filtering => &[("Enter", "keep filter", AQUA), ("Esc", "clear", AQUA)],
-            Tab::Apps if app.heavy_waiting() => &[("Enter", "measure", AQUA)],
-            Tab::Apps => &[
-                ("/", "filter", AQUA),
-                ("s", "sort", AQUA),
-                ("a", "small ones", AQUA),
-            ],
-            Tab::Storage if app.heavy_waiting() => &[("Enter", "measure", AQUA)],
-            Tab::Storage => &[("X", "clean caches", ORANGE)],
-            Tab::Generations => &[("←→", "nixos/home", AQUA), ("Enter", "roll back", ORANGE)],
-            _ => &[],
-        };
-        nav.extend_from_slice(tab);
-        (
-            badges("Move", &nav),
-            badges(
-                "Run",
-                &[
-                    ("U", "update", YELLOW),
-                    ("B", "build", YELLOW),
-                    ("S", "switch", YELLOW),
-                    ("T", "test", YELLOW),
-                    ("H", "home", YELLOW),
-                    ("A", "all", YELLOW),
-                    ("C", "clean", ORANGE),
-                    ("D", "diff", YELLOW),
-                ],
-            ),
-        )
+    let mut nav: Vec<(&str, &str, Color)> = vec![
+        ("1-6", "tab", BLUE),
+        ("←→", "tab", BLUE),
+        ("r", "reload", BLUE),
+        ("q", "quit", BLUE),
+    ];
+    let tab: &[(&str, &str, Color)] = match app.tab {
+        Tab::Apps if app.filtering => &[("Enter", "keep filter", AQUA), ("Esc", "clear", AQUA)],
+        Tab::Apps if app.heavy_waiting() => &[("Enter", "measure", AQUA)],
+        Tab::Apps => &[
+            ("/", "filter", AQUA),
+            ("s", "sort", AQUA),
+            ("a", "small ones", AQUA),
+        ],
+        Tab::Storage if app.heavy_waiting() => &[("Enter", "measure", AQUA)],
+        Tab::Storage => &[("X", "clean caches", ORANGE)],
+        Tab::Generations => &[("←→", "nixos/home", AQUA), ("Enter", "roll back", ORANGE)],
+        _ => &[],
     };
+    nav.extend_from_slice(tab);
+    let first = badges("Move", &nav);
+    let second = badges(
+        "Run",
+        &[
+            ("U", "update", YELLOW),
+            ("B", "build", YELLOW),
+            ("S", "switch", YELLOW),
+            ("T", "test", YELLOW),
+            ("H", "home", YELLOW),
+            ("A", "all", YELLOW),
+            ("C", "clean", ORANGE),
+            ("D", "diff", YELLOW),
+        ],
+    );
     let mut b = Block::bordered()
         .border_type(BorderType::Rounded)
         .border_style(Style::new().fg(BG2))
@@ -626,360 +594,4 @@ fn code(f: &mut Frame, app: &App, area: Rect) {
         ),
     );
     f.render_widget(table, area);
-}
-
-/// What the log says so far: its length, nx/nh steps, warnings and errors.
-struct Summary {
-    lines: usize,
-    steps: Vec<String>,
-    warnings: usize,
-    errors: usize,
-}
-
-fn summary(job: &Job) -> Summary {
-    let mut sum = Summary {
-        lines: 0,
-        steps: vec![],
-        warnings: 0,
-        errors: 0,
-    };
-    let Ok(screen) = job.screen.lock() else {
-        return sum;
-    };
-    sum.lines = screen.lines.len();
-    for l in &screen.lines {
-        let text = job::text(l);
-        let trimmed = text.trim_start();
-        // nh also uses `>` for a few remarks that aren't steps
-        if let Some(step) = trimmed
-            .strip_prefix("> ")
-            .filter(|s| !s.starts_with("No version or size changes"))
-        {
-            sum.steps.push(step.trim().to_string());
-        }
-        let lower = trimmed.to_lowercase();
-        if lower.starts_with("warning:") {
-            sum.warnings += 1;
-        } else if lower.starts_with("error") {
-            sum.errors += 1;
-        }
-    }
-    sum
-}
-
-fn clock(secs: u64) -> String {
-    format!("{}:{:02}", secs / 60, secs % 60)
-}
-
-fn spinner(job: &Job) -> &'static str {
-    const FRAMES: [&str; 10] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
-    FRAMES[(job.elapsed().as_millis() / 100) as usize % FRAMES.len()]
-}
-
-/// A running (or finished) action: output on top, system stats below.
-fn job_view(f: &mut Frame, job: &Job, area: Rect) {
-    let [out_area, stats_area] =
-        Layout::vertical([Constraint::Min(5), Constraint::Length(8)]).areas(area);
-
-    let elapsed = job.elapsed().as_secs();
-    let elapsed = format!("{}:{:02}", elapsed / 60, elapsed % 60);
-    // quiet while it runs; the outcome gets the colour
-    let (state, style, border) = match job.finished {
-        None => (
-            format!("{} running", spinner(job)),
-            Style::new().fg(YELLOW),
-            BG2,
-        ),
-        Some((true, _)) => (" done ".to_string(), t::key(GREEN), GREEN),
-        Some((false, _)) => (" failed ".to_string(), t::key(RED), RED),
-    };
-    let b = Block::bordered()
-        .border_type(BorderType::Rounded)
-        .border_style(Style::new().fg(border))
-        .title(Span::styled(
-            format!(" {} ", job.label),
-            if job.finished.is_none() {
-                Style::new().fg(FG4).bold()
-            } else {
-                Style::new().fg(border).bold()
-            },
-        ))
-        .title_top(
-            Line::from(vec![
-                Span::styled(format!(" {} ", job.command), t::muted()),
-                Span::styled(state, style),
-                Span::styled(format!(" {elapsed} "), t::muted()),
-            ])
-            .right_aligned(),
-        );
-    let inner = b.inner(out_area);
-    f.render_widget(b, out_area);
-    let height = inner.height as usize;
-    job.height.set(height);
-    let lines: Vec<Line> = job
-        .screen
-        .lock()
-        .map(|s| {
-            let end = job.scroll.unwrap_or(s.lines.len()).min(s.lines.len());
-            let start = end.saturating_sub(height);
-            s.lines[start..end].iter().map(output_line).collect()
-        })
-        .unwrap_or_default();
-    f.render_widget(Paragraph::new(lines), inner);
-
-    stats(f, job, stats_area);
-}
-
-/// A line as it was printed, colours and progress bars included; lines that came
-/// without any colour get one from what they look like.
-fn output_line(cells: &Cells) -> Line<'static> {
-    if cells.iter().all(|(_, s)| *s == Style::default()) {
-        return plain_line(&job::text(cells));
-    }
-    let mut spans: Vec<Span> = vec![];
-    let mut run = String::new();
-    let mut style = cells[0].1;
-    for (c, s) in cells {
-        if *s != style {
-            spans.push(Span::styled(std::mem::take(&mut run), style));
-            style = *s;
-        }
-        run.push(*c);
-    }
-    spans.push(Span::styled(run, style));
-    Line::from(spans)
-}
-
-/// Colour uncoloured nh / nvd / nx output lines by what they are.
-fn plain_line(l: &str) -> Line<'static> {
-    let lower = l.to_lowercase();
-    let trimmed = l.trim_start();
-    if let Some(rest) = trimmed.strip_prefix("> ") {
-        return Line::from(vec![
-            Span::styled("> ", Style::new().fg(GREEN).bold()),
-            Span::styled(rest.to_string(), Style::new().fg(FG).bold()),
-        ]);
-    }
-    let style = if lower.contains("error") || trimmed.starts_with("✖") {
-        Style::new().fg(RED).bold()
-    } else if lower.starts_with("warning") || trimmed.starts_with('!') {
-        Style::new().fg(YELLOW)
-    } else if trimmed.starts_with("[A") || trimmed.starts_with("[U") {
-        Style::new().fg(GREEN)
-    } else if trimmed.starts_with("[R") || trimmed.starts_with("[D") {
-        Style::new().fg(RED)
-    } else if [
-        "ADDED", "REMOVED", "CHANGED", "PATHS", "SIZE", "DIFF", "VERSION", "<<<", ">>>",
-    ]
-    .iter()
-    .any(|w| trimmed.starts_with(w))
-    {
-        Style::new().fg(AQUA).bold()
-    } else if trimmed.starts_with(['┃', '┏', '┗', '┣', '│', '├', '└', '┌']) {
-        Style::new().fg(FG4)
-    } else if trimmed.starts_with('✔') || lower.starts_with("done") {
-        Style::new().fg(GREEN)
-    } else {
-        Style::new().fg(FG)
-    };
-    Line::styled(l.to_string(), style)
-}
-
-/// Under the output: network on the left, the machine in the middle, this run on the
-/// right.
-fn stats(f: &mut Frame, job: &Job, area: Rect) {
-    let b = block("System");
-    let inner = b.inner(area).inner(ratatui::layout::Margin::new(1, 0));
-    f.render_widget(b, area);
-    // network, the machine, this run's numbers, its steps
-    let [net, side, run, steps] = Layout::horizontal([
-        Constraint::Fill(3),
-        Constraint::Fill(4),
-        Constraint::Fill(4),
-        Constraint::Fill(5),
-    ])
-    .spacing(4)
-    .areas(inner);
-    network(f, job, net);
-    machine(f, job, side);
-    let sum = summary(job);
-    this_run(f, job, &sum, run);
-    step_list(f, job, &sum, steps);
-}
-
-/// Rate now, then the total and the peak, for each direction.
-fn network(f: &mut Frame, job: &Job, area: Rect) {
-    let (rx, tx) = job.stats.totals();
-    let lines = |name: &str, colour: Color, q: &std::collections::VecDeque<u64>, total: u64| {
-        let now = q.back().copied().unwrap_or(0);
-        let peak = q.iter().copied().max().unwrap_or(0);
-        [
-            Line::from(vec![
-                Span::styled(format!("{name}  "), Style::new().fg(colour).bold()),
-                Span::styled(format!("{}/s", human(now)), Style::new().fg(FG).bold()),
-            ]),
-            Line::styled(
-                format!("{} this run · peak {}/s", human(total), human(peak)),
-                t::muted(),
-            ),
-        ]
-    };
-    let mut text = vec![];
-    text.extend(lines("↓ down", AQUA, &job.stats.down, rx));
-    text.push(Line::from(""));
-    text.extend(lines("↑ up  ", PURPLE, &job.stats.up, tx));
-    f.render_widget(Paragraph::new(text), area);
-}
-
-/// cpu (with load), memory and the store's disk, each a label over a gauge.
-fn machine(f: &mut Frame, job: &Job, area: Rect) {
-    let rows: [Rect; 6] = Layout::vertical([Constraint::Length(1); 6]).areas(area);
-    // drawn by hand: LineGauge keeps a gap for its label, which pushes the bar out of
-    // line with the text above it
-    let width = area.width as usize;
-    let gauge = |ratio: f64, colour: Color| {
-        let filled = (ratio.clamp(0.0, 1.0) * width as f64).round() as usize;
-        let bar = symbols::line::THICK_HORIZONTAL;
-        Line::from(vec![
-            Span::styled(bar.repeat(filled), Style::new().fg(colour)),
-            Span::styled(bar.repeat(width - filled), Style::new().fg(BG2)),
-        ])
-    };
-    let ratio = |part: u64, whole: u64| {
-        if whole > 0 {
-            part as f64 / whole as f64
-        } else {
-            0.0
-        }
-    };
-    let s = &job.stats;
-    let cpu_col = match s.cpu_percent {
-        p if p >= 85.0 => RED,
-        p if p >= 50.0 => YELLOW,
-        _ => GREEN,
-    };
-    let mem = ratio(s.mem_used, s.mem_total);
-    let store_used = s.store_total.saturating_sub(s.store_free);
-    let disk = ratio(store_used, s.store_total);
-    let low = s.store_total > 0 && s.store_free < 10 << 30;
-    let items = [
-        (
-            Line::from(vec![
-                Span::styled("cpu ", Style::new().fg(BLUE).bold()),
-                Span::styled(format!("{:.0}%", s.cpu_percent), Style::new().fg(FG).bold()),
-                Span::styled(format!("   load {}", s.load), t::muted()),
-            ]),
-            gauge(s.cpu_percent / 100.0, cpu_col),
-        ),
-        (
-            Line::from(vec![
-                Span::styled("mem ", Style::new().fg(BLUE).bold()),
-                Span::styled(human(s.mem_used), Style::new().fg(FG).bold()),
-                Span::styled(format!(" of {}", human(s.mem_total)), t::muted()),
-            ]),
-            gauge(mem, if mem > 0.85 { RED } else { PURPLE }),
-        ),
-        (
-            Line::from(vec![
-                Span::styled("/nix ", Style::new().fg(BLUE).bold()),
-                Span::styled(
-                    human(s.store_free),
-                    if low {
-                        t::bad()
-                    } else {
-                        Style::new().fg(FG).bold()
-                    },
-                ),
-                Span::styled(format!(" free of {}", human(s.store_total)), t::muted()),
-            ]),
-            gauge(disk, if low { RED } else { AQUA }),
-        ),
-    ];
-    for (i, (label, g)) in items.into_iter().enumerate() {
-        f.render_widget(label, rows[i * 2]);
-        f.render_widget(g, rows[i * 2 + 1]);
-    }
-}
-
-/// Time against the last run, what the log holds, then the steps so far (newest last).
-/// Time against the last run, then what the log holds.
-fn this_run(f: &mut Frame, job: &Job, sum: &Summary, area: Rect) {
-    let running = job.finished.is_none();
-    let elapsed = job.elapsed().as_secs();
-    let sep = || Span::styled("  ·  ", Style::new().fg(BG2));
-    let label = |s: &'static str| Span::styled(s, Style::new().fg(BLUE).bold());
-    let bright = |s: String| Span::styled(s, Style::new().fg(FG).bold());
-
-    let time = Line::from(vec![label("time  "), bright(clock(elapsed))]);
-    let mut expect = vec![Span::styled("      ", t::muted())];
-    match job.previous {
-        Some(prev) => {
-            expect.push(Span::styled(
-                format!("last {}", clock(prev.as_secs())),
-                t::muted(),
-            ));
-            if running {
-                expect.push(sep());
-                expect.push(match prev.as_secs().checked_sub(elapsed) {
-                    Some(left) => Span::styled(format!("~{} left", clock(left)), t::text()),
-                    None => Span::styled("longer than last time", Style::new().fg(YELLOW)),
-                });
-            }
-        }
-        None => expect.push(Span::styled("first timed run", t::muted())),
-    }
-
-    let mut log = vec![label("log   "), bright(sum.lines.to_string())];
-    log.push(Span::styled(" lines", t::muted()));
-    if let Some(n) = job.scroll {
-        log.push(sep());
-        log.push(Span::styled(format!("at {n}"), Style::new().fg(BLUE)));
-    }
-    let count = |n: usize, what: &str, hot: Style| {
-        [
-            Span::styled(n.to_string(), if n > 0 { hot } else { t::muted() }),
-            Span::styled(format!(" {what}"), t::muted()),
-        ]
-    };
-    let mut problems = vec![Span::styled("      ", t::muted())];
-    problems.extend(count(sum.warnings, "warnings", t::warn()));
-    problems.push(sep());
-    problems.extend(count(sum.errors, "errors", t::bad()));
-
-    f.render_widget(
-        Paragraph::new(vec![
-            time,
-            Line::from(expect),
-            Line::from(""),
-            Line::from(log),
-            Line::from(problems),
-        ]),
-        area,
-    );
-}
-
-/// The steps so far, newest last; older ones drop off the top.
-fn step_list(f: &mut Frame, job: &Job, sum: &Summary, area: Rect) {
-    let mut lines = vec![];
-    let shown = sum.steps.len().saturating_sub(area.height as usize);
-    for (i, step) in sum.steps.iter().enumerate().skip(shown) {
-        let last = i + 1 == sum.steps.len();
-        let (mark, mark_style, text_style) = match (last, job.finished) {
-            (true, None) => (
-                spinner(job),
-                Style::new().fg(YELLOW).bold(),
-                Style::new().fg(FG).bold(),
-            ),
-            (true, Some((false, _))) => ("✗", t::bad(), Style::new().fg(RED)),
-            _ => ("✓", Style::new().fg(GREEN), t::muted()),
-        };
-        lines.push(Line::from(vec![
-            Span::styled(mark.to_string(), mark_style),
-            Span::styled(format!(" {step}"), text_style),
-        ]));
-    }
-    if sum.steps.is_empty() {
-        lines.push(Line::styled("waiting for the first step…", t::muted()));
-    }
-    f.render_widget(Paragraph::new(lines), area);
 }
