@@ -1,5 +1,20 @@
 # EasyEffects: a preset per headphone, autoloaded; everything else falls back to flat
-{lib, ...}: let
+{
+  lib,
+  pkgs,
+  ...
+}: let
+  # waits for the compositor, so a restart after it died doesn't dump core for want of a
+  # display. Nothing to wait for under X11 (bspwm)
+  waitForDisplay = pkgs.writeShellScript "easyeffects-wait-for-display" ''
+    [ -n "''${WAYLAND_DISPLAY:-}" ] || exit 0
+    for _ in $(${pkgs.coreutils}/bin/seq 40); do
+      ${pkgs.wayland-utils}/bin/wayland-info >/dev/null 2>&1 && exit 0
+      ${pkgs.coreutils}/bin/sleep 2
+    done
+    exit 255 # failed, not skipped: try again
+  '';
+
   # AutoEQ ParametricEQ.txt -> equalizer: (f type Fc gain Q)
   f = type: frequency: gain: q: {inherit type frequency gain q;};
   autoEq = preamp: filters: let
@@ -99,6 +114,13 @@ in {
       outputAutoloadingUsesFallback = true;
       outputAutoloadingFallbackPreset = "flat";
     };
+  };
+
+  systemd.user.services.easyeffects.Service = {
+    ExecCondition = "${waitForDisplay}";
+    # no `easyeffects --quit`: it starts Qt too, and by the time the session ends the display
+    # may be gone. systemd's SIGTERM stops it
+    ExecStop = lib.mkForce [];
   };
 
   xdg.dataFile = lib.mkMerge [
