@@ -18,7 +18,17 @@
     mediainfo # codecs, bitrate, resolution, tracks of any media file
     imagemagick # `magick in.png -resize 50% out.jpg`, `identify`
 
-    mission-center
+    # newer cargo runs build scripts in build/<crate>/<hash>/out, so magpie looks for the
+    # nvtop nixpkgs unpacks into build/native in build/magpie-platform-linux/native,
+    # finds none and tries to download it (no network: fails, 2026-12). Drop once fixed
+    (mission-center.overrideAttrs (old: {
+      postPatch =
+        old.postPatch
+        + ''
+          mkdir -p $SRC_DIR/build/subprojects/magpie/src/debug/build/magpie-platform-linux
+          ln -s ../native $SRC_DIR/build/subprojects/magpie/src/debug/build/magpie-platform-linux/native
+        '';
+    }))
     warehouse # flatpak manager
     powertop
     pika-backup # borg backups of home to an external drive

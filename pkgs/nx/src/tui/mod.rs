@@ -247,7 +247,11 @@ impl App {
             let now = job.scroll.unwrap_or(lines);
             let up = |by: usize| (lines > top).then(|| now.saturating_sub(by).max(top));
             match k.code {
-                _ if ctrl_c && running => job.stop(),
+                _ if ctrl_c && running => {
+                    if !job.stop() {
+                        self.message = Some("activating, can't be stopped now".into());
+                    }
+                }
                 KeyCode::Up | KeyCode::Char('k') => job.scroll = up(1),
                 KeyCode::PageUp => job.scroll = up(20),
                 KeyCode::Home | KeyCode::Char('g') => job.scroll = up(lines),

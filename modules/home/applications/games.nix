@@ -10,8 +10,14 @@
     heroic
 
     # windows games outside steam, a prefix per game; no upstream 'unsupported' popup;
-    # cabextract so font dependencies (arial etc.) can unpack
+    # cabextract so font dependencies (arial etc.) can unpack. patool on real unrar: its
+    # unar -> gnustep-base fails to build (2026-12), drop the bottles-unwrapped line then
     (bottles.override {
+      bottles-unwrapped = bottles-unwrapped.override {
+        python3Packages = python3Packages.overrideScope (_: pp: {
+          patool = pp.patool.override {unar = unrar;};
+        });
+      };
       removeWarningPopup = true;
       extraPkgs = p: [p.cabextract];
     })

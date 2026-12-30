@@ -21,7 +21,6 @@ in {
       DisableFirefoxStudies = true;
       DontCheckDefaultBrowser = true; # xdg default is set in preferred-apps.nix
 
-      # omnisearch (modules/nixos/services/omnisearch.nix) is off; back to google
       SearchEngines.Default = "Google";
 
       # from the live prefs.js (2026-11-05); only defaults, the UI wins. zen.*/font.*/sidebar.* stay in the profile

@@ -60,7 +60,7 @@ dots/
 │   │   ├── boot/          systemd-boot, kernel params (documented, test-first)
 │   │   ├── hardware/      Intel graphics, swap, firmware, Mountain keyboard (BaseCamp)
 │   │   ├── desktop/       niri, bspwm (X11 session), fonts, flatpak, greeters/ (sysc-greet active + alternates), gnome
-│   │   ├── services/      audio, bluetooth, networking, power, syncthing, valent, waydroid, omnisearch
+│   │   ├── services/      audio, bluetooth, networking, power, syncthing, valent, waydroid
 │   │   ├── gaming/        steam, gamemode, launchers, emulators
 │   │   ├── development/   system-level toolchains, docker
 │   │   ├── security/
@@ -73,7 +73,7 @@ dots/
 ├── pkgs/                 own packages, an overlay both flakes apply (pkgs.<name>)
 │   ├── nx/                the nx CLI + TUI (Rust)
 │   ├── nx-sh/             the old bash nx (fallback, one file per command)
-│   └── …                  way-clicker, basecamp-linux, charge-grinder, omnisearch
+│   └── …                  way-clicker, basecamp-linux, charge-grinder
 ├── lib/default.nix       values both flakes share (user, host, git, colors, assets)
 ├── secrets/              encrypted personal values (sops-nix); the key is not in the repo
 ├── templates/            per-project dev shells (rust, python, node, c)

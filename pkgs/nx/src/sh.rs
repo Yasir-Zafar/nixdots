@@ -95,7 +95,7 @@ fn low_battery() -> Option<u32> {
 }
 
 /// Every process as (pid, parent pid, command line with NULs between the arguments).
-fn processes() -> Vec<(i32, i32, String)> {
+pub(crate) fn processes() -> Vec<(i32, i32, String)> {
     std::fs::read_dir("/proc")
         .into_iter()
         .flatten()
@@ -117,7 +117,7 @@ fn processes() -> Vec<(i32, i32, String)> {
 
 /// System or home activation is running. Stopping that half-way can leave a half-switched
 /// system, so it is never interrupted.
-fn activating(procs: &[(i32, i32, String)]) -> bool {
+pub(crate) fn activating(procs: &[(i32, i32, String)]) -> bool {
     procs.iter().any(|(_, _, args)| {
         args.split('\0').any(|a| {
             let name = Path::new(a).file_name();
@@ -128,7 +128,7 @@ fn activating(procs: &[(i32, i32, String)]) -> bool {
 }
 
 /// The process and everything started below it (nh, nix, nom, ...).
-fn family(procs: &[(i32, i32, String)], pid: i32) -> Vec<i32> {
+pub(crate) fn family(procs: &[(i32, i32, String)], pid: i32) -> Vec<i32> {
     let mut pids = vec![pid];
     let mut i = 0;
     while let Some(&parent) = pids.get(i) {
@@ -138,7 +138,7 @@ fn family(procs: &[(i32, i32, String)], pid: i32) -> Vec<i32> {
     pids
 }
 
-fn signal(pids: &[i32], sig: i32) {
+pub(crate) fn signal(pids: &[i32], sig: i32) {
     for &pid in pids {
         // SAFETY: plain kill(2) on pids we just listed
         unsafe {

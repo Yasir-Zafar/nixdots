@@ -6,10 +6,11 @@
 }: {
   home.packages = with pkgs; [
     parabolic
-    fragments
     qbittorrent
     nicotine-plus
-    proton-vpn
+    # its pname doesn't match its project name, which nixpkgs' new python metadata
+    # check fails the build on (2026-12); the app itself is fine. Drop once fixed
+    (proton-vpn.overrideAttrs {dontCheckPythonMetadata = true;})
   ];
 
   programs.aria2 = {

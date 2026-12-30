@@ -9,6 +9,5 @@
     ./syncthing.nix
     ./kdeconnect.nix
     # ./waydroid.nix # off for now; module kept
-    # ./omnisearch.nix # off; package and module kept
   ];
 }

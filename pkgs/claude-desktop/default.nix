@@ -39,11 +39,11 @@
 }:
 stdenv.mkDerivation rec {
   pname = "claude-desktop";
-  version = "19.39161.4";
+  version = "20.3155.1";
 
   src = fetchurl {
     url = "https://downloads.claude.ai/claude-desktop/apt/stable/pool/main/c/claude-desktop/claude-desktop_${version}_amd64.deb";
-    hash = "sha256-3dYcEzza+8ewJabvAw7+ccL8mft4urOU80bbqKSmhqU=";
+    hash = "sha256-tBgsN6OKmKSLSODVePSlr5fsaZT53FkKNIfuDsQnaoI=";
   };
 
   nativeBuildInputs = [dpkg autoPatchelfHook makeWrapper];
@@ -83,9 +83,11 @@ stdenv.mkDerivation rec {
     rm $out/lib/claude-desktop/chrome-sandbox
     substituteInPlace $out/share/applications/com.anthropic.Claude.desktop \
       --replace-fail "Exec=claude-desktop" "Exec=$out/bin/claude-desktop"
+    # electron doesn't know mango as a desktop, so it wouldn't save logins in my keyring
     makeWrapper $out/lib/claude-desktop/claude-desktop $out/bin/claude-desktop \
       --prefix PATH : ${lib.makeBinPath [xdg-utils]} \
       --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [libGL]} \
+      --add-flags "--password-store=gnome-libsecret" \
       --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform-hint=auto --enable-features=WaylandWindowDecorations --enable-wayland-ime=true}}"
     runHook postInstall
   '';

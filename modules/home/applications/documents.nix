@@ -5,8 +5,9 @@
 }: let
   c = my.colors;
 
-  # markdown editor; preview css recoloured to gruvbox
-  apostrophe = pkgs.apostrophe.overrideAttrs (old: {
+  # markdown editor; preview css recoloured to gruvbox. On the default python: nixpkgs
+  # pins it to 3.12, which sphinx 9.2 refuses to evaluate for (2026-12)
+  apostrophe = (pkgs.apostrophe.override {python312Packages = pkgs.python3Packages;}).overrideAttrs (old: {
     postInstall =
       (old.postInstall or "")
       + ''

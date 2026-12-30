@@ -23,7 +23,6 @@ in {
         "fkagelmloambgokoeokbpihmgpkbgbfm" = "Indie Wiki Buddy";
       };
 
-      # omnisearch (modules/nixos/services/omnisearch.nix) is off; back to google
       DefaultSearchProviderEnabled = true;
       DefaultSearchProviderName = "Google";
       DefaultSearchProviderSearchURL = "https://www.google.com/search?q={searchTerms}";

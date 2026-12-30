@@ -5,6 +5,7 @@
 //! lines. Logging that raw would repeat the tree on every redraw, so the output is fed
 //! through a tiny screen model that understands the few escape codes nom uses.
 
+use crate::sh;
 use anyhow::{Context, Result};
 use ratatui::style::{Color, Modifier, Style};
 use std::collections::VecDeque;
@@ -35,6 +36,9 @@ pub struct Screen {
     overwrite: bool,
     /// an escape sequence cut off at the end of the last read, finished by the next one
     partial: String,
+    /// columns of the terminal nh was given (0: no limit); text past it wraps like it
+    /// would there, instead of being clipped at the pane's border
+    pub width: usize,
 }
 
 impl Screen {
@@ -46,6 +50,9 @@ impl Screen {
     }
 
     fn put(&mut self, c: char) {
+        if self.width > 0 && self.col >= self.width {
+            self.newline();
+        }
         let (col, style, overwrite) = (self.col, self.style, self.overwrite);
         self.overwrite = false;
         let line = self.current();
@@ -257,6 +264,8 @@ pub struct Job {
     /// how long the same command took last time it succeeded
     pub previous: Option<Duration>,
     timing: PathBuf,
+    /// when Ctrl+C was sent, and to which processes (pid, command line)
+    stopping: Option<(Instant, Vec<(i32, String)>)>,
 }
 
 impl Job {
@@ -265,9 +274,10 @@ impl Job {
         let exe = std::env::current_exe().unwrap_or_else(|_| "nx".into());
         // one pipe for stdout and stderr, so the order is kept
         let (mut reader, writer) = std::io::pipe().context("creating a pipe")?;
-        // the output pane's inner size (borders, tab bar, stats and key panels off), for
-        // the terminal nh gets (sh.rs pane_pty)
-        let (w, h) = ratatui::crossterm::terminal::size().unwrap_or((80, 24));
+        // the terminal nh gets (sh.rs pane_pty): as wide as the output pane's inside, but
+        // far taller, since the build tree is cut to the terminal's height and the pane
+        // follows the end and scrolls anyway
+        let (w, _) = ratatui::crossterm::terminal::size().unwrap_or((80, 24));
         let child = Command::new(exe)
             .args(args)
             .stdin(Stdio::null())
@@ -275,13 +285,16 @@ impl Job {
             .env("NX_COLOR", "1")
             .env(
                 "NX_PANE",
-                format!("{}x{}", w.saturating_sub(2), h.saturating_sub(17)),
+                format!("{}x{}", w.saturating_sub(2), 500),
             )
             .stdout(writer.try_clone()?)
             .stderr(writer)
             .spawn()
             .context("starting nx")?;
-        let screen = Arc::new(Mutex::new(Screen::default()));
+        let screen = Arc::new(Mutex::new(Screen {
+            width: w.saturating_sub(2) as usize,
+            ..Screen::default()
+        }));
         let sink = Arc::clone(&screen);
         std::thread::spawn(move || {
             let mut buf = [0u8; 8192];
@@ -321,6 +334,7 @@ impl Job {
             stats: Stats::new(),
             previous,
             timing,
+            stopping: None,
         })
     }
 
@@ -338,10 +352,39 @@ impl Job {
         if self.finished.is_none() {
             self.stats.update();
         }
+        // whatever ignored the interrupt gets killed; a pid only counts while it still
+        // runs the same command, so a reused one is left alone
+        if let Some((at, sent)) = &self.stopping
+            && at.elapsed() > Duration::from_secs(10)
+        {
+            let procs = sh::processes();
+            let alive: Vec<i32> = sent
+                .iter()
+                .filter(|(pid, args)| procs.iter().any(|p| p.0 == *pid && p.2 == *args))
+                .flat_map(|(pid, _)| sh::family(&procs, *pid))
+                .collect();
+            sh::signal(&alive, libc::SIGKILL);
+            self.stopping = None;
+        }
     }
 
-    pub fn stop(&mut self) {
-        let _ = self.child.kill();
+    /// Ctrl+C for the whole tree (nx, script, nh, nix, the monitor): killing only the nx
+    /// child left nh building on its own. false while activation runs, which is never
+    /// interrupted (see sh.rs).
+    pub fn stop(&mut self) -> bool {
+        let procs = sh::processes();
+        if sh::activating(&procs) {
+            return false;
+        }
+        let pids = sh::family(&procs, self.child.id() as i32);
+        sh::signal(&pids, libc::SIGINT);
+        let sent = procs
+            .into_iter()
+            .filter(|p| pids.contains(&p.0))
+            .map(|(pid, _, args)| (pid, args))
+            .collect();
+        self.stopping = Some((Instant::now(), sent));
+        true
     }
 
     pub fn elapsed(&self) -> Duration {
@@ -560,6 +603,18 @@ mod tests {
         s.feed(&format!("\x1b[2F\x1b[2K{}", frame(2)));
         let lines: Vec<String> = s.lines.iter().map(text).collect();
         assert_eq!(lines, ["building 2", "status"]);
+    }
+
+    #[test]
+    fn long_lines_wrap_at_the_width() {
+        let mut s = Screen {
+            width: 4,
+            ..Screen::default()
+        };
+        s.feed("abcdefghi\nwxyz\nnext\n");
+        let lines: Vec<String> = s.lines.iter().map(text).collect();
+        // a line exactly as wide as the terminal doesn't leave an empty one behind
+        assert_eq!(lines, ["abcd", "efgh", "i", "wxyz", "next"]);
     }
 
     #[test]
